@@ -1,0 +1,190 @@
+
+services:
+  # ============================================================
+  # PostgreSQL — Base de données métadonnées
+  # ============================================================
+  postgres:
+    image: postgres:17
+    container_name: media_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - media_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-mediauser} -d ${DB_NAME:-mediadelivery}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Redis — Cache sessions, tokens, file d'attente transcodage
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: media_redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - media_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # MinIO — Stockage objet S3-compatible
+  # ============================================================
+  minio:
+    image: minio/minio:RELEASE.2022-10-29T06-21-33Z
+    container_name: media_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_URL:-http://localhost:9001}
+    volumes:
+      # IMPORTANT: Remplacez /mnt/nas/media par le point de montage réel de votre NAS
+      - ${NAS_MOUNT_PATH:-./minio-data}:/data
+    ports:
+      - "9000:9000"   # API S3
+      - "9001:9001"   # Console Web
+    networks:
+      - media_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # ============================================================
+  # Création automatique du bucket MinIO au démarrage
+  # ============================================================
+  minio-init:
+    image: minio/mc:RELEASE.2022-10-29T10-09-23Z
+    container_name: media_minio_init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin123};
+      /usr/bin/mc mb local/media-bucket --ignore-existing;
+      /usr/bin/mc anonymous set download local/media-bucket/deliverables;
+      /usr/bin/mc ilm add local/media-bucket --expiry-days 90 --prefix temp/;
+      echo 'MinIO initialisé avec succès';
+      "
+    networks:
+      - media_net
+
+  # ============================================================
+  # API Go — Backend principal
+  # ============================================================
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: media_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      # Serveur
+      SERVER_PORT: ${SERVER_PORT:-8080}
+      SERVER_ENV: ${SERVER_ENV:-production}
+
+      # Base de données
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-mediauser}
+      DB_PASSWORD: ${DB_PASSWORD:-mediapass}
+      DB_NAME: ${DB_NAME:-mediadelivery}
+      DB_SSLMODE: disable
+
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redispass}
+      REDIS_DB: 0
+
+      # MinIO
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-media-bucket}
+      MINIO_USE_SSL: "false"
+
+      # JWT
+      JWT_SECRET: ${JWT_SECRET:-votre-cle-super-secrete-changez-moi}
+      JWT_EXPIRY_HOURS: ${JWT_EXPIRY_HOURS:-24}
+
+      # Upload
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-5368709120}  # 5GB
+      CHUNK_SIZE: ${CHUNK_SIZE:-10485760}              # 10MB
+
+      # FFmpeg / Transcodage
+      HLS_OUTPUT_DIR: ${HLS_OUTPUT_DIR:-/data/hls}
+      NAS_MEDIA_PATH: ${NAS_MEDIA_PATH:-/data/media}
+
+      # CORS
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    volumes:
+      # Montage du NAS pour accès direct aux fichiers
+      - ${NAS_MOUNT_PATH:-./minio-data}:/data
+      # Dossier temporaire pour uploads
+      - ./tmp:/tmp/uploads
+    ports:
+      - "8080:8080"
+    networks:
+      - media_net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================
+  # Nginx — Reverse proxy + serveur fichiers HLS statiques
+  # ============================================================
+  nginx:
+    image: nginx:alpine
+    container_name: media_nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      # Servir directement les fichiers HLS depuis le NAS
+      - ${NAS_MOUNT_PATH:-./minio-data}/hls:/var/www/hls:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - media_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  media_net:
+    driver: bridge
