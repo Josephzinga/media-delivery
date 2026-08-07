@@ -7,7 +7,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/scom/media-delivery/internal/models"
+	"github.com/scom/media-delivery/internal/services"
 )
+
+type MediaHandler struct {
+	mediaSrv *services.MediaService
+}
 
 // CreateMediaRequest représente la requête de création
 type CreateMediaRequest struct {
@@ -17,8 +22,14 @@ type CreateMediaRequest struct {
 	ProjectID   string `json:"project_id"`
 }
 
+func NewMediaHandler(mediaSrv *services.MediaService) *MediaHandler {
+	return &MediaHandler{
+		mediaSrv,
+	}
+}
+
 // CreateMedia crée une entrée média (avant upload)
-func (h *Handler) CreateMedia(c *gin.Context) {
+func (h *MediaHandler) CreateMedia(c *gin.Context) {
 	var req CreateMediaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -37,7 +48,7 @@ func (h *Handler) CreateMedia(c *gin.Context) {
 	}
 
 	mediaType := models.MediaType(req.Type)
-	media, err := h.media.CreateMedia(req.Title, req.Description, mediaType, ownerID, projectID)
+	media, err := h.mediaSrv.Create(req.Title, req.Description, mediaType, ownerID, projectID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur création média"})
 		return
@@ -47,7 +58,7 @@ func (h *Handler) CreateMedia(c *gin.Context) {
 }
 
 // ListMedia liste les médias accessibles à l'utilisateur
-func (h *Handler) ListMedia(c *gin.Context) {
+func (h *MediaHandler) ListMedia(c *gin.Context) {
 	userID, _ := c.Get("userID")
 	userRole, _ := c.Get("userRole")
 
@@ -57,7 +68,7 @@ func (h *Handler) ListMedia(c *gin.Context) {
 		limit = 100
 	}
 
-	medias, err := h.media.ListMedia(userID.(string), userRole.(string), page, limit)
+	medias, err := h.mediaSrv.ListMedia(userID.(string), userRole.(string), page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération médias"})
 		return
@@ -71,10 +82,10 @@ func (h *Handler) ListMedia(c *gin.Context) {
 }
 
 // GetMedia retourne un média spécifique
-func (h *Handler) GetMedia(c *gin.Context) {
+func (h *MediaHandler) GetMedia(c *gin.Context) {
 	id := c.Param("id")
 
-	media, err := h.media.GetMedia(id)
+	media, err := h.mediaSrv.GetMedia(id)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -88,11 +99,11 @@ func (h *Handler) GetMedia(c *gin.Context) {
 }
 
 // DeleteMedia supprime un média
-func (h *Handler) DeleteMedia(c *gin.Context) {
+func (h *MediaHandler) DeleteMedia(c *gin.Context) {
 	id := c.Param("id")
 
 	ctx := c.Request.Context()
-	if err := h.media.DeleteMedia(ctx, id); err != nil {
+	if err := h.mediaSrv.DeleteMedia(ctx, id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

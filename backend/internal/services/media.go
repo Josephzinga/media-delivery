@@ -10,19 +10,20 @@ import (
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/models"
 	"github.com/scom/media-delivery/internal/repository"
+	"github.com/scom/media-delivery/internal/errors"
 )
 
 type MediaService struct {
-	db    *repository.PostgresDB
+	db    *repository.MediaRepository
 	minio *MinIOService
 	cfg   *config.Config
 }
 
-func NewMediaService(db *repository.PostgresDB, minio *MinIOService, cfg *config.Config) *MediaService {
+func NewMediaService(db *repository.MediaRepository, minio *MinIOService, cfg *config.Config) *MediaService {
 	return &MediaService{db: db, minio: minio, cfg: cfg}
 }
 
-func (s *MediaService) CreateMedia(title, description string, mediaType models.MediaType, ownerID uuid.UUID, projectID *uuid.UUID) (*models.Media, error) {
+func (s *MediaService) Create(title, description string, mediaType models.MediaType, ownerID uuid.UUID, projectID *uuid.UUID) (*models.Media, error) {
 	media := &models.Media{
 		ID:          uuid.New(),
 		Title:       title,
@@ -34,7 +35,7 @@ func (s *MediaService) CreateMedia(title, description string, mediaType models.M
 	}
 
 	if err := s.db.CreateMedia(media); err != nil {
-		return nil, err
+		return nil, errors.NewInternal("DB_ERROR", "Erreur interne du serveur.", err)
 	}
 
 	return media, nil
@@ -52,13 +53,13 @@ func (s *MediaService) ListMedia(userID string, role string, page, limit int) ([
 func (s *MediaService) GetDownloadURL(ctx context.Context, mediaID string, expiry time.Duration) (string, error) {
 	media, err := s.db.GetMediaByID(mediaID)
 	if err != nil {
-		return "", err
+		return "", errors.NewInternal("DB_ERROR", "Erreur interne du serveur.", err)
 	}
 	if media == nil {
-		return "", fmt.Errorf("média non trouvé")
+		return "", errors.ErrMediaNotFound
 	}
 
-	objectName := filepath.Base(media.OriginalURL)
+	objectName := filepath.Base(media.OriginalURL.String)
 	return s.minio.GetPresignedURL(ctx, objectName, expiry)
 }
 
@@ -72,8 +73,8 @@ func (s *MediaService) DeleteMedia(ctx context.Context, mediaID string) error {
 	}
 
 	// Supprimer de MinIO
-	if media.OriginalURL != "" {
-		objectName := filepath.Base(media.OriginalURL)
+	if media.OriginalURL.String != "" {
+		objectName := filepath.Base(media.OriginalURL.String)
 		s.minio.DeleteObject(ctx, objectName)
 	}
 

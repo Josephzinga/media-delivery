@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS verification_code (
+   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+   code VARCHAR(255) NOT NULL,
+   used BOOLEAN DEFAULT false,
+   method VARCHAR(255) NOT NULL,
+   type VARCHAR(255) NOT NULL,
+   user_id UUID NOT NULL REFERENCES users(id),
+   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  );
+
+

@@ -9,13 +9,29 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/scom/media-delivery/internal/config"
+	"github.com/scom/media-delivery/internal/services"
 )
 
+type StreamHandler struct {
+	mediaSrv *services.MediaService
+	cfg      *config.Config
+	ffmpeg   *services.FFmpegService
+}
+
+func NewStreamHandler(mediaSrv *services.MediaService, cfg *config.Config, ffmpegSrv *services.FFmpegService) *StreamHandler {
+	return &StreamHandler{
+		mediaSrv: mediaSrv,
+		cfg:      cfg,
+		ffmpeg:   ffmpegSrv,
+	}
+}
+
 // StreamHLS retourne la playlist master HLS
-func (h *Handler) StreamHLS(c *gin.Context) {
+func (h *StreamHandler) StreamHLS(c *gin.Context) {
 	mediaID := c.Param("id")
 
-	media, err := h.media.GetMedia(mediaID)
+	media, err := h.mediaSrv.GetMedia(mediaID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -26,7 +42,7 @@ func (h *Handler) StreamHLS(c *gin.Context) {
 	}
 
 	// Vérifier que le transcodage est terminé
-	if media.Status != "ready" && media.HLSPath == "" {
+	if media.Status != "ready" && media.HLSPath == nil {
 		c.JSON(http.StatusAccepted, gin.H{
 			"status":  media.Status,
 			"message": "Le média est encore en traitement",
@@ -49,7 +65,7 @@ func (h *Handler) StreamHLS(c *gin.Context) {
 }
 
 // ServeHLS sert les fichiers HLS statiques (segments .ts et playlists .m3u8)
-func (h *Handler) ServeHLS(c *gin.Context) {
+func (h *StreamHandler) ServeHLS(c *gin.Context) {
 	mediaID := c.Param("mediaId")
 	filePath := c.Param("filepath")
 
@@ -86,11 +102,11 @@ func (h *Handler) ServeHLS(c *gin.Context) {
 }
 
 // DownloadMedia génère une URL de téléchargement présignée
-func (h *Handler) DownloadMedia(c *gin.Context) {
+func (h *StreamHandler) DownloadMedia(c *gin.Context) {
 	mediaID := c.Param("id")
 
 	ctx := c.Request.Context()
-	url, err := h.media.GetDownloadURL(ctx, mediaID, 15*time.Minute)
+	url, err := h.mediaSrv.GetDownloadURL(ctx, mediaID, 15*time.Minute)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -103,10 +119,10 @@ func (h *Handler) DownloadMedia(c *gin.Context) {
 }
 
 // RequestTranscode demande le transcodage d'un média
-func (h *Handler) RequestTranscode(c *gin.Context) {
+func (h *StreamHandler) RequestTranscode(c *gin.Context) {
 	mediaID := c.Param("id")
 
-	media, err := h.media.GetMedia(mediaID)
+	media, err := h.mediaSrv.GetMedia(mediaID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -117,7 +133,7 @@ func (h *Handler) RequestTranscode(c *gin.Context) {
 	}
 
 	// Lancer le transcodage
-	inputPath := filepath.Join(h.cfg.FFmpeg.MediaPath, media.OriginalURL)
+	inputPath := filepath.Join(h.cfg.FFmpeg.MediaPath, media.OriginalURL.String)
 	job, err := h.ffmpeg.GenerateHLS(c.Request.Context(), mediaID, inputPath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -132,7 +148,7 @@ func (h *Handler) RequestTranscode(c *gin.Context) {
 }
 
 // TranscodeStatus retourne l'état du transcodage
-func (h *Handler) TranscodeStatus(c *gin.Context) {
+func (h *StreamHandler) TranscodeStatus(c *gin.Context) {
 	mediaID := c.Param("id")
 
 	job := h.ffmpeg.GetJobStatus(mediaID)

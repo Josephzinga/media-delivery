@@ -2,31 +2,64 @@ package middleware
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/scom/media-delivery/internal/services"
+	"github.com/scom/media-delivery/internal/utils"
 )
 
 func JWTAuth(authService *services.AuthService) gin.HandlerFunc {
+	type AuthCookie struct {
+		Cookie *http.Cookie
+	}
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
-		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Token manquant"})
+		var authCookie, _ = c.Request.Cookie("access_token")
+
+		if authHeader == "" && authCookie == nil {
+			c.JSON(http.StatusUnauthorized, utils.Response{
+				Success: false,
+				Error: &utils.ErrorDetail{
+					Code:    "UNAUTHORIZED",
+					Message: "Token manquant",
+				},
+			})
 			c.Abort()
 			return
 		}
 
-		parts := strings.SplitN(authHeader, " ", 2)
-		if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Format token invalide"})
-			c.Abort()
-			return
+		var access_token string
+
+		if authHeader != "" {
+			parts := strings.SplitN(authHeader, " ", 2)
+			access_token = parts[1]
+			if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
+
+				c.JSON(http.StatusUnauthorized, utils.Response{
+					Success: false,
+					Error: &utils.ErrorDetail{
+						Code:    "UNAUTHORIZED",
+						Message: "Format token invalide",
+					},
+				})
+				c.Abort()
+				return
+			}
 		}
 
-		claims, err := authService.ValidateToken(parts[1])
+		access_token = authCookie.Value
+
+		claims, err := authService.ValidateToken(access_token)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Token invalide"})
+			c.JSON(http.StatusUnauthorized, utils.Response{
+				Success: false,
+				Error: &utils.ErrorDetail{
+					Code:    "UNAUTHORIZED",
+					Message: "Non authentifié où Token invalide",
+				},
+			})
 			c.Abort()
 			return
 		}
@@ -49,11 +82,9 @@ func RequireRole(roles ...string) gin.HandlerFunc {
 		}
 
 		roleStr := userRole.(string)
-		for _, r := range roles {
-			if r == roleStr {
-				c.Next()
-				return
-			}
+		if slices.Contains(roles, roleStr) {
+			c.Next()
+			return
 		}
 
 		c.JSON(http.StatusForbidden, gin.H{"error": "Permissions insuffisantes"})

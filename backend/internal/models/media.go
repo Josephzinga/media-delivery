@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type MediaType string
@@ -32,10 +33,10 @@ type Media struct {
 	Status      MediaStatus `json:"status" db:"status"`
 	Size        int64       `json:"size" db:"size_bytes"`
 	MimeType    string      `json:"mime_type" db:"mime_type"`
-	OriginalURL string      `json:"original_url" db:"original_url"`
-	HLSPath     string      `json:"hls_path,omitempty" db:"hls_path"`
-	Thumbnail   string      `json:"thumbnail,omitempty" db:"thumbnail"`
-	Duration    int         `json:"duration,omitempty" db:"duration_seconds"`
+	OriginalURL pgtype.Text `json:"original_url" db:"original_url"`
+	HLSPath     *string     `json:"hls_path,omitempty" db:"hls_path"`
+	Thumbnail   *string     `json:"thumbnail,omitempty" db:"thumbnail"`
+	Duration    *int        `json:"duration,omitempty" db:"duration_seconds"`
 	OwnerID     uuid.UUID   `json:"owner_id" db:"owner_id"`
 	ProjectID   *uuid.UUID  `json:"project_id,omitempty" db:"project_id"`
 	CreatedAt   time.Time   `json:"created_at" db:"created_at"`
@@ -52,13 +53,4 @@ type UploadSession struct {
 	ReceivedChunks []int     `json:"received_chunks" db:"received_chunks"`
 	Status         string    `json:"status" db:"status"`
 	CreatedAt      time.Time `json:"created_at" db:"created_at"`
-}
-
-type Project struct {
-	ID          uuid.UUID `json:"id" db:"id"`
-	Name        string    `json:"name" db:"name"`
-	Description string    `json:"description" db:"description"`
-	ClientID    uuid.UUID `json:"client_id" db:"client_id"`
-	Active      bool      `json:"active" db:"active"`
-	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 }

@@ -1,0 +1,1 @@
+ALTER TABLE verification_code ADD COLUMN expires_at TIMESTAMP WITH TIME ZONE;

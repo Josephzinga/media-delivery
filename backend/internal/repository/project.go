@@ -1,0 +1,79 @@
+package repository
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/scom/media-delivery/internal/models"
+)
+
+type ProjectRepository struct {
+	db *pgxpool.Pool
+}
+
+func NewProjectRepository(db *pgxpool.Pool) *ProjectRepository {
+	return &ProjectRepository{db}
+}
+
+func (r *ProjectRepository) CreateProject(name, description string, client_id uuid.UUID, active bool) (*models.Project, error) {
+	query := `INSERT INTO projects (name, description, client_id, active, created_at)
+              VALUES ($1, $2, $3, $4, $5, $6)
+              RETURNING id, name, description, client_id, active, created_at`
+
+	newProject := &models.Project{}
+	err := r.db.QueryRow(
+		context.Background(),
+		query,
+		name,
+		description,
+		client_id,
+		active,
+		time.Now(),
+	).Scan(
+		&newProject.ID,
+		&newProject.Name,
+		&newProject.Description,
+		&newProject.ClientID,
+		&newProject.Active,
+		&newProject.CreatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+	return newProject, nil
+}
+
+func (r *ProjectRepository) GetProjects(limit, offeset int) ([]*models.Project, error) {
+	query := `SELECT id, name, description, client_id, active, created_at
+	          FROM projects 
+	          ORDER BY created_at
+	          OFFSET $1 LIMIT $2`
+	rows, err := r.db.Query(context.Background(), query, offeset, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var projects []*models.Project
+
+	for rows.Next() {
+		p := &models.Project{}
+		err := rows.Scan(
+			&p.ID,
+			&p.Name,
+			&p.Description,
+			&p.ClientID,
+			&p.Active,
+			&p.CreatedAt,
+		)
+
+		if err != nil {
+			continue
+		}
+		projects = append(projects, p)
+	}
+	return projects, nil
+
+}

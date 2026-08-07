@@ -1,0 +1,94 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+
+	"github.com/scom/media-delivery/internal/api"
+	"github.com/scom/media-delivery/internal/config"
+	"github.com/scom/media-delivery/internal/database"
+	"github.com/scom/media-delivery/internal/handlers"
+	"github.com/scom/media-delivery/internal/repository"
+	"github.com/scom/media-delivery/internal/services"
+	"github.com/scom/media-delivery/internal/utils"
+)
+
+func main() {
+	// Charger .env en développement
+	if os.Getenv("SERVER_ENV") != "production" {
+		godotenv.Load()
+	}
+
+	// Configuration
+	cfg := config.Load()
+
+	// Mode Gin
+	if cfg.Server.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	// Connexions
+	db := database.NewDatabase(cfg.Database)
+	defer db.Close()
+
+	// Lancer les migrations (golang-migrate)
+	if err := database.RunMigrations(cfg.Database); err != nil {
+		log.Fatalf("❌ Erreur migrations: %v", err)
+	}
+
+	utils.SetupValidator()
+
+	redisClient := services.NewRedis(cfg.Redis)
+	minioClient := services.NewMinIO(cfg.MinIO)
+	userRepo := repository.NewUserRepository(db.Pool)
+	mediaRepo := repository.NewMediaRespository(db.Pool)
+	projectRepo := repository.NewProjectRepository(db.Pool)
+	verificationCodeRepo := repository.NewVerificationCodeRepository(db.Pool)
+
+	// Services
+	authSrv := services.NewAuthService(cfg.JWT, redisClient, userRepo, verificationCodeRepo)
+	mediaSrv := services.NewMediaService(mediaRepo, minioClient, cfg)
+	ffmpegSrv := services.NewFFmpegService(cfg.FFmpeg)
+	userSrv := services.NewUserService(userRepo)
+	projectSrv := services.NewProjectService(projectRepo, userRepo)
+
+	// handlers
+	authHandler := handlers.NewAuthHandler(authSrv, userSrv, cfg)
+	mediaHandler := handlers.NewMediaHandler(mediaSrv)
+	streamHandler := handlers.NewStreamHandler(mediaSrv, cfg, ffmpegSrv)
+	uploadhandler := handlers.NewUploadHandler(cfg, redisClient, mediaSrv, ffmpegSrv)
+	projectHandler := handlers.NewProjectHandler(projectSrv)
+	userHandler := handlers.NewUserHandler(userSrv)
+
+	router := api.NewRouter(
+		api.RouterConfig{
+			Config:         cfg,
+			AuthHandler:    authHandler,
+			MediaHandler:   mediaHandler,
+			StreamHandler:  streamHandler,
+			UploadHandler:  uploadhandler,
+			ProjectHandler: projectHandler,
+			UserHandler:    userHandler,
+			ConfigService: &api.ConfigService{
+				AuthSrv:     authSrv,
+				RedisClient: redisClient,
+			},
+		},
+	)
+	srv := &http.Server{
+		Addr:         ":" + cfg.Server.Port,
+		Handler:      router,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+	}
+
+	log.Printf("🚀 Serveur démarré sur le port %s", cfg.Server.Port)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("Erreur démarrage serveur: %v", err)
+	}
+}

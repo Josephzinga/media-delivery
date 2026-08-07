@@ -6,9 +6,14 @@ import (
 	"time"
 )
 
+type ServerConfig struct {
+	Port string
+	Env  string
+	Host string
+}
+
 type Config struct {
-	ServerPort string
-	ServerEnv  string
+	Server     ServerConfig
 	Database   DatabaseConfig
 	Redis      RedisConfig
 	MinIO      MinIOConfig
@@ -46,6 +51,8 @@ type JWTConfig struct {
 	Secret        string
 	Expiry        time.Duration
 	RefreshExpiry time.Duration
+	HmacKey  string
+
 }
 
 type UploadConfig struct {
@@ -58,10 +65,15 @@ type FFmpegConfig struct {
 	MediaPath    string
 }
 
+
+
 func Load() *Config {
 	return &Config{
-		ServerPort: getEnv("SERVER_PORT", "8080"),
-		ServerEnv:  getEnv("SERVER_ENV", "development"),
+		Server: ServerConfig{
+			Port: getEnv("SERVER_PORT", "8080"),
+			Env:  getEnv("SERVER_ENV", "development"),
+			Host: getEnv("SERVER_HOST", "localhost"),
+		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
 			Port:     getEnv("DB_PORT", "5432"),
@@ -87,6 +99,7 @@ func Load() *Config {
 			Secret:        getEnv("JWT_SECRET", "changez-moi-immediatement"),
 			Expiry:        time.Duration(getEnvInt("JWT_EXPIRY_HOURS", 24)) * time.Hour,
 			RefreshExpiry: 7 * 24 * time.Hour,
+			HmacKey: getEnv("HMAC_KEY", "hmackey_too_long_with_32_bits"),
 		},
 		Upload: UploadConfig{
 			MaxSize:   getEnvInt64("MAX_UPLOAD_SIZE", 5*1024*1024*1024), // 5GB
