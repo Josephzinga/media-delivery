@@ -1,48 +1,57 @@
-"use client"
-import { useAuth } from "@/components/auth/AuthContext"
-import { SignupForm } from "@/components/signup-form"
-import { RegisterSchemaType } from "@/validation/auth.schema"
-import { GalleryVerticalEndIcon } from "lucide-react"
-import { Image } from '@unpic/react'
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { authservice } from "@/lib/api"
-import { toast } from "@/components/ui/toast"
-import { AuthImageSlider } from '@/components/auth-image.slider'
+"use client";
+import { useAuth } from "@/components/auth/AuthContext";
+import { SignupForm } from "@/components/signup-form";
+import { RegisterSchemaType } from "@/validation/auth.schema";
+import { GalleryVerticalEndIcon } from "lucide-react";
+import { Image } from "@unpic/react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { authservice } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
+import { AuthImageSlider } from "@/components/auth-image.slider";
 
-export const Route = createFileRoute('/register')({
-  component: SignupPage
-})
+export const Route = createFileRoute("/register")({
+  component: SignupPage,
+});
 
 const authSlides = [
   {
     src: "/professional-camera-tripod.jpg",
     title: "Bienvenue à nouveau",
-    description: "Connectez-vous pour reprendre le cours de vos projets incroyables.",
+    description:
+      "Connectez-vous pour reprendre le cours de vos projets incroyables.",
   },
   {
     src: "/parenting-content-creator.jpg",
     title: "Sécurité avant tout",
-    description: "Vos données sont chiffrées et protégées avec la plus grande attention.",
+    description:
+      "Vos données sont chiffrées et protégées avec la plus grande attention.",
   },
   {
     src: "/parenting-content-creator.jpg",
     title: "Collaboration simplifiée",
-    description: "Une plateforme pensée pour booster la productivité de votre équipe.",
+    description:
+      "Une plateforme pensée pour booster la productivité de votre équipe.",
   },
 ];
 
 function SignupPage() {
-
   const onSubmit = async (data: RegisterSchemaType) => {
-    const promise = authservice.register(data.email, data.password, data.fullName)
+    const promise = authservice.register(
+      data.email,
+      data.password,
+      data.fullName,
+      data?.phoneNumber,
+      data.role,
+    );
     toast.promise(promise, {
       loading: "Création en cours...",
-      success: (data) => data?.message || 'Compte crée avec succès veuillez vous connecter.',
+      success: (data) =>
+        data?.message || "Compte crée avec succès veuillez vous connecter.",
       error(error) {
-        return error?.message || 'Erreur lors de la création du compte.'
+        return error?.message || "Erreur lors de la création du compte.";
       },
-    })
-  }
+    });
+  };
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
@@ -55,7 +64,7 @@ function SignupPage() {
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-xs">
+          <div className="w-full max-w-md">
             <SignupForm onFormSubmit={onSubmit} />
           </div>
         </div>
@@ -64,5 +73,5 @@ function SignupPage() {
         <AuthImageSlider slides={authSlides} />
       </div>
     </div>
-  )
+  );
 }

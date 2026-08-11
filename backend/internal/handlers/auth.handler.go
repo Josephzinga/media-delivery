@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/models"
 	"github.com/scom/media-delivery/internal/services"
@@ -41,15 +43,19 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		utils.RespondError(c, utils.TranslateErrors(err))
 		return
 	}
+	log.Println("Register request received for email:", req.Email, "and phone number:", req.PhoneNumber)
+
 
 	ctx := c.Request.Context()
 
 	user := &models.User{
+		ID: uuid.New(),
 		FullName:    req.FullName,
 		Password:    req.Password,
 		Email:       &req.Email,
 		PhoneNumber: &req.PhoneNumber,
 		Role:        req.Role,
+		Active:    true,
 	}
 
 	newUser, err := h.authSrv.Register(ctx, user)

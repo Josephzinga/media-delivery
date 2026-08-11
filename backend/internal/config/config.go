@@ -43,7 +43,7 @@ type MinIOConfig struct {
 	Endpoint  string
 	AccessKey string
 	SecretKey string
-	Bucket    string
+	Buckets    *[]string
 	UseSSL    bool
 }
 
@@ -92,7 +92,7 @@ func Load() *Config {
 			Endpoint:  getEnv("MINIO_ENDPOINT", "localhost:9000"),
 			AccessKey: getEnv("MINIO_ACCESS_KEY", "joseph"),
 			SecretKey: getEnv("MINIO_SECRET_KEY", "minio123"),
-			Bucket:    getEnv("MINIO_BUCKET", "media-bucket"),
+			Buckets:    &[]string{getEnv("MINIO_BUCKET", "media-bucket"), "java-courses"},
 			UseSSL:    getEnvBool("MINIO_USE_SSL", false),
 		},
 		JWT: JWTConfig{

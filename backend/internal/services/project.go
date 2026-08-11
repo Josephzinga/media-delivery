@@ -35,6 +35,15 @@ func (s *ProjectService) Create(ctx context.Context, data *CreateProjectReq) (*m
 		return nil, errors.NewNotFound("Client non trouvé.")
 	}
 
+	project, err := s.projectRepo.GetByName(ctx, data.Name)
+	if err != nil {
+		return nil, errors.NewInternal("Erreur lors de la vérification du projet.", err)
+	}
+
+	if project != nil {
+		return nil, errors.NewConflict("Un projet avec le même nom existe déjà.")
+	}
+
 	newProject, createError := s.projectRepo.CreateProject(data.Name, data.Description, data.ClientID, true)
 	if createError != nil {
 		return nil , errors.NewInternal("Erreur lors de la création du projet.", err)

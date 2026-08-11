@@ -14,7 +14,7 @@ import (
 
 type MinIOService struct {
 	client *minio.Client
-	bucket string
+	buckets *[]string
 }
 
 func NewMinIO(cfg config.MinIOConfig) *MinIOService {
@@ -28,16 +28,24 @@ func NewMinIO(cfg config.MinIOConfig) *MinIOService {
 
 	// Vérifier bucket
 	ctx := context.Background()
-	exists, err := client.BucketExists(ctx, cfg.Bucket)
-	if err != nil {
-		log.Fatalf("❌ Erreur vérification bucket: %v", err)
+	var exists bool
+	if cfg.Buckets != nil {
+		for _, bucket := range *cfg.Buckets {
+			exists, err = client.BucketExists(ctx, bucket)
+			if err != nil {
+				log.Fatalf("❌ Erreur vérification bucket: %v \n", err)
+			}
+			if !exists {
+				log.Printf("⚠️ Bucket %s n'existe pas encore, il sera créé par minio-init \n", bucket)
+			} else {
+				log.Printf("Buckets existant %s \n", bucket)
+			}
+			
+		}
 	}
-	if !exists {
-		log.Printf("⚠️ Bucket %s n'existe pas encore, il sera créé par minio-init", cfg.Bucket)
-	}
-
+	
 	log.Println("✅ MinIO connecté")
-	return &MinIOService{client: client, bucket: cfg.Bucket}
+	return &MinIOService{client: client, buckets: cfg.Buckets}
 }
 
 // UploadFile upload un fichier vers MinIO
@@ -46,10 +54,11 @@ func (m *MinIOService) UploadFile(ctx context.Context, objectName string, reader
 	var err error
 
 	opts := minio.PutObjectOptions{ContentType: contentType}
+		bucketName := "java-courses"
 
 	switch r := reader.(type) {
 	case io.Reader:
-		uploadInfo, err = m.client.PutObject(ctx, m.bucket, objectName, r, size, opts)
+		uploadInfo, err = m.client.PutObject(ctx, bucketName, objectName, r, size, opts)
 	default:
 		return "", fmt.Errorf("type de reader non supporté")
 	}
@@ -66,7 +75,9 @@ func (m *MinIOService) GetPresignedURL(ctx context.Context, objectName string, e
 	reqParams := make(map[string][]string)
 	reqParams["response-content-disposition"] = []string{fmt.Sprintf("attachment; filename=%s", objectName)}
 
-	presignedURL, err := m.client.PresignedGetObject(ctx, m.bucket, objectName, expiry, reqParams)
+	bucketName := "java-courses"
+
+	presignedURL, err := m.client.PresignedGetObject(ctx, bucketName, objectName, expiry, reqParams)
 	if err != nil {
 		return "", err
 	}
@@ -74,8 +85,8 @@ func (m *MinIOService) GetPresignedURL(ctx context.Context, objectName string, e
 }
 
 // GetPresignedUploadURL génère une URL pour upload direct (browser -> MinIO)
-func (m *MinIOService) GetPresignedUploadURL(ctx context.Context, objectName string, expiry time.Duration) (string, error) {
-	presignedURL, err := m.client.PresignedPutObject(ctx, m.bucket, objectName, expiry)
+func (m *MinIOService) GetPresignedUploadURL(ctx context.Context, bucketName, objectName string, expiry time.Duration) (string, error) {
+	presignedURL, err := m.client.PresignedPutObject(ctx, bucketName, objectName, expiry)
 	if err != nil {
 		return "", err
 	}
@@ -84,10 +95,11 @@ func (m *MinIOService) GetPresignedUploadURL(ctx context.Context, objectName str
 
 // DeleteObject supprime un fichier
 func (m *MinIOService) DeleteObject(ctx context.Context, objectName string) error {
-	return m.client.RemoveObject(ctx, m.bucket, objectName, minio.RemoveObjectOptions{})
+		bucketName := "java-courses"
+	return m.client.RemoveObject(ctx, bucketName, objectName, minio.RemoveObjectOptions{})
 }
 
 // GetObject récupère un objet pour streaming
-func (m *MinIOService) GetObject(ctx context.Context, objectName string) (*minio.Object, error) {
-	return m.client.GetObject(ctx, m.bucket, objectName, minio.GetObjectOptions{})
+func (m *MinIOService) GetObject(ctx context.Context,bucketName, objectName string) (*minio.Object, error) {
+	return m.client.GetObject(ctx, bucketName, objectName, minio.GetObjectOptions{})
 }

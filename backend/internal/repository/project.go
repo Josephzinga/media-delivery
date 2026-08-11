@@ -77,3 +77,25 @@ func (r *ProjectRepository) GetProjects(limit, offeset int) ([]*models.Project, 
 	return projects, nil
 
 }
+
+func (r *ProjectRepository) GetByName(ctx context.Context, name string) (*models.Project, error) {
+	query := `SELECT id, name, description, client_id, active, created_at
+	          FROM projects 
+	          WHERE name = $1`
+	row := r.db.QueryRow(ctx, query, name)
+
+	project := &models.Project{}
+	err := row.Scan(
+		&project.ID,
+		&project.Name,
+		&project.Description,
+		&project.ClientID,
+		&project.Active,
+		&project.CreatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+	return project, nil
+}

@@ -34,8 +34,7 @@ type UserRepository interface {
 func (r *UserRepo) scanUser(row pgx.Row) (*models.User, error) {
 	var u models.User
 	err := row.Scan(
-		&u.ID, &u.Email, &u.PhoneNumber, &u.FullName, &u.Role,
-		&u.Password, &u.Active, &u.CreatedAt, &u.UpdatedAt,
+		&u.ID, &u.Email, &u.PhoneNumber, &u.FullName, &u.Role, &u.Active, &u.Password, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -74,14 +73,7 @@ func (r *UserRepo) scanUsers(rows pgx.Rows) ([]*models.User, error) {
 	for rows.Next() {
 		u := models.User{}
 		err := rows.Scan(
-			&u.ID,
-			&u.Email,
-			&u.PhoneNumber,
-			&u.FullName,
-			&u.Role,
-			&u.Active,
-			&u.CreatedAt,
-			&u.UpdatedAt,
+			&u.ID, &u.Email, &u.PhoneNumber, &u.FullName, &u.Role, &u.Active, &u.Password, &u.CreatedAt, &u.UpdatedAt,
 		)
 
 		if err != nil {
@@ -94,22 +86,22 @@ func (r *UserRepo) scanUsers(rows pgx.Rows) ([]*models.User, error) {
 }
 
 func (r *UserRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.User, error) {
-	q := `SELECT id, email, phone_number, full_name, role, password, active, created_at, updated_at FROM users WHERE id = $1`
+	q := `SELECT id, email, phone_number, full_name, role, active, password, created_at, updated_at FROM users WHERE id = $1`
 	return r.scanUser(r.db.QueryRow(ctx, q, id))
 }
 
 func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*models.User, error) {
-	q := `SELECT id, email, phone_number, full_name, role, password, active, created_at, updated_at FROM users WHERE email = $1`
+	q := `SELECT id, email, phone_number, full_name, role, active, password, created_at, updated_at FROM users WHERE email = $1`
 	return r.scanUser(r.db.QueryRow(ctx, q, email))
 }
 
 func (r *UserRepo) GetByPhoneNumber(ctx context.Context, phone string) (*models.User, error) {
-	q := `SELECT id, email, phone_number, full_name, role, password, active, created_at, updated_at FROM users WHERE phone_number = $1`
+	q := `SELECT id, email, phone_number, full_name, role, active, password, created_at, updated_at FROM users WHERE phone_number = $1`
 	return r.scanUser(r.db.QueryRow(ctx, q, phone))
 }
 
 func (r *UserRepo) GetByFullName(ctx context.Context, fullName string) (*models.User, error) {
-	q := `SELECT id, email, phone_number, full_name, role, password, active, created_at, updated_at FROM users WHERE full_name = $1`
+	q := `SELECT id, email, phone_number, full_name, role, active, password, created_at, updated_at FROM users WHERE full_name = $1`
 	return r.scanUser(r.db.QueryRow(ctx, q, fullName))
 }
 
@@ -130,14 +122,12 @@ func (r *UserRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, hashedP
 }
 
 func (r *UserRepo) Create(ctx context.Context, user *models.User) (*models.User, error) {
-	query := `INSERT INTO users (id, email, password, full_name, role, active, created_at, updated_at) 
+	query := `INSERT INTO users (id, email, phone_number, password, full_name, role, active, created_at, updated_at) 
 			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			  RETURNING id, email, phone_number,full_name, role, active , created_at, updated_at`
 
 	return r.scanUser(r.db.QueryRow(
-		ctx, query, user.ID, user.Email,
-		user.Password, user.FullName,
-		user.Role, user.Active, user.CreatedAt, user.UpdatedAt,
+		ctx, query, user.ID, user.Email, user.PhoneNumber, user.Password, user.FullName, user.Role, user.Active, user.CreatedAt, user.UpdatedAt,
 	))
 }
 
@@ -171,7 +161,7 @@ func (r *UserRepo) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 func (r *UserRepo) GetManyByRole(ctx context.Context, role models.Role, limit, offset int) ([]*models.User, error) {
-	query := `SELECT id, email, phone_number, full_name, role, active, created_at, updated_at
+	query := `SELECT id, email, phone_number, full_name, role, active,password, created_at, updated_at
              FROM users WHERE role = $1 ORDER BY full_name  LIMIT $2 OFFSET $3`
 	rows, err := r.db.Query(ctx, query, role, limit, offset)
 	if err != nil {

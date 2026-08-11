@@ -3,18 +3,17 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
-} from "@tanstack/react-router"
-import appCss from "./globals.css?url"
+} from "@tanstack/react-router";
+import appCss from "./globals.css?url";
 import { Toaster } from "@/components/ui/toast";
-import { User } from "@/types"
-import "@fontsource/inter"
-import "@fontsource/poppins"
+import { User } from "@/types";
+import "@fontsource/inter";
+import "@fontsource/poppins";
 import App from "@/main";
-
 
 interface RouterContext {
   isAuthenticated: boolean;
-  user: User | null
+  user: User | null;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -25,24 +24,25 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         name: "Scom",
         content: "Plateforme de livraison et streaming media",
       },
-      { title: 'Media Delivery — Bamako', "aria-description": "" }
+      { title: "Media Delivery — Bamako", "aria-description": "" },
     ],
     links: [
       {
-        rel: 'stylesheet',
+        rel: "stylesheet",
         href: appCss,
       },
     ],
   }),
   component: RootComponent,
-})
+});
 
 function RootComponent() {
-  return(
-   <RootDocument>
-     <Outlet/>
-   </RootDocument>
-  )
+  return (
+    <RootDocument>
+      <Toaster />
+      <Outlet />
+    </RootDocument>
+  );
 }
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
@@ -56,5 +56,5 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }
