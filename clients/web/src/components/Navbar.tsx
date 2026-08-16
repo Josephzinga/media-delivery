@@ -1,8 +1,7 @@
-
-import { authservice } from '@/lib/api';
-import { useUserStore } from '@/store/user.store';
-import { Link } from '@tanstack/react-router';
-import { Film, Upload, LogOut, User, Grid } from 'lucide-react';
+import { authservice } from "@/lib/api";
+import { useUserStore } from "@/stores/user.store";
+import { Link } from "@tanstack/react-router";
+import { Film, Upload, LogOut, User, Grid } from "lucide-react";
 
 export default function Navbar() {
   const { user } = useUserStore();
@@ -15,7 +14,9 @@ export default function Navbar() {
             <div className="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center">
               <Film className="w-5 h-5 text-white" />
             </div>
-            <span className="text-lg font-bold text-white hidden sm:block">Media Delivery</span>
+            <span className="text-lg font-bold text-white hidden sm:block">
+              Media Delivery
+            </span>
           </Link>
 
           <div className="flex items-center gap-4">
@@ -40,8 +41,12 @@ export default function Navbar() {
                 <User className="w-4 h-4 text-slate-300" />
               </div>
               <div className="hidden md:block">
-                <p className="text-sm font-medium text-white">{user?.fullName || 'Utilisateur'}</p>
-                <p className="text-xs text-slate-500 capitalize">{user?.role}</p>
+                <p className="text-sm font-medium text-white">
+                  {user?.fullName || "Utilisateur"}
+                </p>
+                <p className="text-xs text-slate-500 capitalize">
+                  {user?.role}
+                </p>
               </div>
               <button
                 onClick={authservice.logout}

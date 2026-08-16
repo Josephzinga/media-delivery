@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/login-form";
 import { LoginSchemaType } from "@/validation/auth.schema";
 import { authservice } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
-import { useUserStore } from "@/store/user.store";
+import { useUserStore } from "@/stores/user.store";
 import { createFileRoute } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { AuthImageSlider } from "@/components/auth-image.slider";

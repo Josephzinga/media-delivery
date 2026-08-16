@@ -10,10 +10,16 @@ import { User } from "@/types";
 import "@fontsource/inter";
 import "@fontsource/poppins";
 import App from "@/main";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { ClientProvider } from "@/components/providers/query-client-provider";
+import { Suspense } from "react";
+import { QueryClient } from "@tanstack/react-query";
+import { SidebarProvider } from "@/components/ui/sidebar";
 
 interface RouterContext {
   isAuthenticated: boolean;
   user: User | null;
+  queryClient: QueryClient;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -45,14 +51,24 @@ function RootComponent() {
   );
 }
 
-function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <ThemeProvider>
+          <Suspense
+            fallback={
+              <div className="flex h-screen items-center justify-center">
+                Chargement...
+              </div>
+            }
+          >
+            <SidebarProvider>{children}</SidebarProvider>
+          </Suspense>
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>

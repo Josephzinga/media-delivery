@@ -3,18 +3,28 @@ package services
 import (
 	"context"
 	"fmt"
-	"io"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/scom/media-delivery/internal/config"
+	"github.com/scom/media-delivery/pkg/errors"
 )
 
 type MinIOService struct {
-	client *minio.Client
+	client  *minio.Client
 	buckets *[]string
+}
+
+type ChildNode struct {
+	ID       string `json:"id"` // bucket::prefix complet, sert de clé unique
+	Name     string `json:"name"`
+	Prefix   string `json:"prefix"` // prefix à repasser pour charger CE noeud
+	IsLeaf   bool   `json:"isLeaf"`
+	Size     int64  `json:"size,omitempty"`
+	MimeType string `json:"mimeType,omitempty"`
 }
 
 func NewMinIO(cfg config.MinIOConfig) *MinIOService {
@@ -40,28 +50,22 @@ func NewMinIO(cfg config.MinIOConfig) *MinIOService {
 			} else {
 				log.Printf("Buckets existant %s \n", bucket)
 			}
-			
+
 		}
 	}
-	
+
 	log.Println("✅ MinIO connecté")
 	return &MinIOService{client: client, buckets: cfg.Buckets}
 }
 
 // UploadFile upload un fichier vers MinIO
-func (m *MinIOService) UploadFile(ctx context.Context, objectName string, reader interface{}, size int64, contentType string) (string, error) {
+func (m *MinIOService) UploadFile(ctx context.Context, bucketName, objectName string, filePath string, size int64, contentType string) (string, error) {
 	var uploadInfo minio.UploadInfo
 	var err error
 
 	opts := minio.PutObjectOptions{ContentType: contentType}
-		bucketName := "java-courses"
 
-	switch r := reader.(type) {
-	case io.Reader:
-		uploadInfo, err = m.client.PutObject(ctx, bucketName, objectName, r, size, opts)
-	default:
-		return "", fmt.Errorf("type de reader non supporté")
-	}
+	uploadInfo, err = m.client.FPutObject(ctx, bucketName, objectName, filePath, opts)
 
 	if err != nil {
 		return "", err
@@ -93,13 +97,70 @@ func (m *MinIOService) GetPresignedUploadURL(ctx context.Context, bucketName, ob
 	return presignedURL.String(), nil
 }
 
+// ListChildren retourne uniquement le niveau immédiat sous `prefix`
+func (s *MinIOService) ListChildren(ctx context.Context, bucket, prefix string) ([]ChildNode, error) {
+	var children []ChildNode
+
+	opts := minio.ListObjectsOptions{
+		Prefix:    prefix,
+		Recursive: false, // clé : un seul niveau
+	}
+
+	for obj := range s.client.ListObjects(ctx, bucket, opts) {
+		if obj.Err != nil {
+			return nil, obj.Err
+		}
+
+		isDir := strings.HasSuffix(obj.Key, "/")
+		name := strings.TrimSuffix(obj.Key, "/")
+		name = name[strings.LastIndex(name, "/")+1:]
+
+		children = append(children, ChildNode{
+			ID:       bucket + "::" + obj.Key,
+			Name:     name,
+			Prefix:   obj.Key,
+			IsLeaf:   !isDir,
+			Size:     obj.Size,
+			MimeType: obj.ContentType,
+		})
+	}
+	return children, nil
+}
+
 // DeleteObject supprime un fichier
 func (m *MinIOService) DeleteObject(ctx context.Context, objectName string) error {
-		bucketName := "java-courses"
+	bucketName := "java-courses"
 	return m.client.RemoveObject(ctx, bucketName, objectName, minio.RemoveObjectOptions{})
 }
 
 // GetObject récupère un objet pour streaming
-func (m *MinIOService) GetObject(ctx context.Context,bucketName, objectName string) (*minio.Object, error) {
+func (m *MinIOService) GetObject(ctx context.Context, bucketName, objectName string) (*minio.Object, error) {
 	return m.client.GetObject(ctx, bucketName, objectName, minio.GetObjectOptions{})
+}
+
+func (m *MinIOService) ListObjects(ctx context.Context, bucket, prefix string) ([]minio.ObjectInfo, error) {
+	var objects []minio.ObjectInfo
+	var opts minio.ListObjectsOptions
+	if prefix != "" {
+		opts = minio.ListObjectsOptions{
+			Prefix:    prefix, // ex: "task/" pour lister dans ce "dossier"
+			Recursive: false,  // false = simule les dossiers (retourne les "sous-dossiers" comme des CommonPrefixes)
+		}
+	}
+
+	for obj := range m.client.ListObjects(ctx, bucket, opts) {
+		if obj.Err != nil {
+			return nil, obj.Err
+		}
+		objects = append(objects, obj)
+	}
+	return objects, nil
+}
+
+func (s *MinIOService) ListBuckets(ctx context.Context) ([]minio.BucketInfo, error) {
+	buckets, err := s.client.ListBuckets(ctx)
+	if err != nil {
+		return nil, errors.NewInternal("Erreur lors de lecture des buckets.", err)
+	}
+	return buckets, nil
 }

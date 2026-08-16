@@ -120,12 +120,9 @@ func (h *UserHandler) GetMe(c *gin.Context) {
 		utils.RespondError(c, err)
 		return
 	}
-
+   user := &models.User{ID: userUUID, Role: models.Role(userRole.(string)), PhoneNumber: userPhoneNumber.(*string), Email: userEmail.(*string), Profile: profile}
 	c.JSON(http.StatusOK, gin.H{
-		"id":           userID,
-		"email":        userEmail,
-		"role":         userRole,
-		"phone_number": userPhoneNumber,
-		"profile":      profile,
+	    "ok": true,
+		"user": user,
 	})
 }

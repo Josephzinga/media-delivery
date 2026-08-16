@@ -153,12 +153,11 @@ export async function uploadChunk(
   formData.append("chunk_index", String(chunkIndex));
   formData.append("chunk", chunk);
 
-  const res = await fetch(`${API_BASE}/api/upload/chunk/${uploadId}`, {
-    method: "POST",
-    body: formData,
-  });
-  if (!res.ok) throw new Error("Erreur envoi chunk");
-  return res.json();
+  const res = await api.post(
+    `${API_BASE}/api/upload/chunk/${uploadId}`,
+    formData,
+  );
+  return res.data;
 }
 
 export async function completeUpload(uploadId: string) {

@@ -13,6 +13,7 @@ import (
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/database"
 	"github.com/scom/media-delivery/internal/handlers"
+	"github.com/scom/media-delivery/internal/handlers/auth"
 	"github.com/scom/media-delivery/internal/repository"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
@@ -56,12 +57,13 @@ func main() {
 	ffmpegSrv := services.NewFFmpegService(cfg.FFmpeg)
 	userSrv := services.NewUserService(userRepo)
 	projectSrv := services.NewProjectService(projectRepo, userRepo)
+	uploadSrv := services.NewUploadService(cfg, redisClient, mediaSrv, ffmpegSrv, minioClient)
 
 	// handlers
-	authHandler := handlers.NewAuthHandler(authSrv, userSrv, cfg)
-	mediaHandler := handlers.NewMediaHandler(mediaSrv)
+	authHandler := auth.NewAuthHandler(authSrv, userSrv, cfg)
+	mediaHandler := handlers.NewMediaHandler(mediaSrv, minioClient)
 	streamHandler := handlers.NewStreamHandler(mediaSrv, cfg, ffmpegSrv)
-	uploadhandler := handlers.NewUploadHandler(cfg, redisClient, mediaSrv, ffmpegSrv)
+	uploadhandler := handlers.NewUploadHandler(uploadSrv)
 	projectHandler := handlers.NewProjectHandler(projectSrv)
 	userHandler := handlers.NewUserHandler(userSrv)
 

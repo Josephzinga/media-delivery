@@ -29,7 +29,7 @@ type Profiles struct {
 
 type User struct {
 	ID          uuid.UUID `json:"id" db:"id"`
-	Profile     *Profiles `json:"profiles,omitempty" db:"-"`
+	Profile     *Profiles `json:"profile,omitempty" db:"-"`
 	Email       *string   `json:"email" db:"email"`
 	Password    string    `json:"-" db:"password"`
 	PhoneNumber *string   `json:"phone_number" db:"phone_number"`

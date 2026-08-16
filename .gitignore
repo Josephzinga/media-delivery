@@ -2,3 +2,6 @@
 .env.example
 media-delivery
 *meida-delivery*
+clients/authenticated-routes
+clients/start-basic-react-query
+clients/frontend-bucket-tree

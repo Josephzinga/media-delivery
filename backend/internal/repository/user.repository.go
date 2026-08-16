@@ -123,8 +123,8 @@ func (r *UserRepo) UpdatePassword(ctx context.Context, userID uuid.UUID, hashedP
 
 func (r *UserRepo) Create(ctx context.Context, user *models.User) (*models.User, error) {
 	query := `INSERT INTO users (id, email, phone_number, password, full_name, role, active, created_at, updated_at) 
-			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-			  RETURNING id, email, phone_number,full_name, role, active , created_at, updated_at`
+			  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			  RETURNING id, email, phone_number,full_name, role, active , password, created_at, updated_at`
 
 	return r.scanUser(r.db.QueryRow(
 		ctx, query, user.ID, user.Email, user.PhoneNumber, user.Password, user.FullName, user.Role, user.Active, user.CreatedAt, user.UpdatedAt,

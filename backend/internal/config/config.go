@@ -43,7 +43,7 @@ type MinIOConfig struct {
 	Endpoint  string
 	AccessKey string
 	SecretKey string
-	Buckets    *[]string
+	Buckets   *[]string
 	UseSSL    bool
 }
 
@@ -51,21 +51,19 @@ type JWTConfig struct {
 	Secret        string
 	Expiry        time.Duration
 	RefreshExpiry time.Duration
-	HmacKey  string
-
+	HmacKey       string
 }
 
 type UploadConfig struct {
 	MaxSize   int64
-	ChunkSize int64
+	ChunkSize int
+	TempPath  string
 }
 
 type FFmpegConfig struct {
 	HLSOutputDir string
 	MediaPath    string
 }
-
-
 
 func Load() *Config {
 	return &Config{
@@ -92,18 +90,19 @@ func Load() *Config {
 			Endpoint:  getEnv("MINIO_ENDPOINT", "localhost:9000"),
 			AccessKey: getEnv("MINIO_ACCESS_KEY", "joseph"),
 			SecretKey: getEnv("MINIO_SECRET_KEY", "minio123"),
-			Buckets:    &[]string{getEnv("MINIO_BUCKET", "media-bucket"), "java-courses"},
+			Buckets:   &[]string{getEnv("MINIO_BUCKET", "media-bucket"), "java-courses", "task"},
 			UseSSL:    getEnvBool("MINIO_USE_SSL", false),
 		},
 		JWT: JWTConfig{
 			Secret:        getEnv("JWT_SECRET", "changez-moi-immediatement"),
 			Expiry:        time.Duration(getEnvInt("JWT_EXPIRY_HOURS", 24)) * time.Hour,
 			RefreshExpiry: 7 * 24 * time.Hour,
-			HmacKey: getEnv("HMAC_KEY", "hmackey_too_long_with_32_bits"),
+			HmacKey:       getEnv("HMAC_KEY", "hmackey_too_long_with_32_bits"),
 		},
 		Upload: UploadConfig{
 			MaxSize:   getEnvInt64("MAX_UPLOAD_SIZE", 5*1024*1024*1024), // 5GB
-			ChunkSize: getEnvInt64("CHUNK_SIZE", 10*1024*1024),          // 10MB
+			ChunkSize: getEnvInt("CHUNK_SIZE", 10*1024*1024),            // 10MB
+			TempPath:  getEnv("TMP_UPLOADS_PATH", "mnt/tmp/uploads"),
 		},
 		FFmpeg: FFmpegConfig{
 			HLSOutputDir: getEnv("HLS_OUTPUT_DIR", "/data/hls"),

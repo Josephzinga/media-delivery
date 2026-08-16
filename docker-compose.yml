@@ -16,7 +16,8 @@ services:
       - "5432:5432"
     networks:
       - media_net
-
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${DB_USER}"]
   # ============================================================
   # Redis — Cache sessions, tokens, file d'attente transcodage
   # ============================================================
@@ -50,7 +51,7 @@ services:
 
     volumes:
       - "/mnt/media/telegram:/data"
-
+      - "/mnt/media/tmp/uploads:/tmp/uploads"
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -169,7 +170,7 @@ services:
   # Nginx — Reverse proxy + serveur fichiers HLS statiques
   # ============================================================
   nginx:
-    image: nginx:alpine
+    image: nginx:latest
     container_name: media_nginx
     depends_on:
       - api

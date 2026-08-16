@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"math/big"
 	"strings"
 	"time"
@@ -104,7 +105,7 @@ func (s *AuthService) Register(ctx context.Context, user *models.User) (*models.
 
 	if user.Email != nil {
 		if exists, err := s.userRepo.GetByEmail(ctx, *user.Email); err != nil {
-			
+			log.Println("Exsitt", exists, err)
 			return nil, errors.NewInternal("DB_ERROR", "Erreur interne du serveur", err)
 		} else if exists != nil {
 			return nil, errors.NewConflict("EMAIL_ERROR", "L'email déjà utilisé.")

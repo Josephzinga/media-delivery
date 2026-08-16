@@ -8,11 +8,15 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './app/__root'
-import { Route as IndexRouteImport } from './app/index'
-import { Route as LoginRouteImport } from './app/login'
-import { Route as RegisterRouteImport } from './app/register'
-import { Route as MediaIdRouteImport } from './app/media/$id'
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AppTreeRouteImport } from './routes/app/tree'
+import { Route as BucketsIndexRouteImport } from './routes/buckets/index'
+import { Route as BucketsBucketIdRouteImport } from './routes/buckets/$bucketId'
+import { Route as MediaIdRouteImport } from './routes/media/$id'
+import { Route as MediaMediaRouteImport } from './routes/media/media'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +33,29 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppTreeRoute = AppTreeRouteImport.update({
+  id: '/app/tree',
+  path: '/app/tree',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BucketsIndexRoute = BucketsIndexRouteImport.update({
+  id: '/buckets/',
+  path: '/buckets/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BucketsBucketIdRoute = BucketsBucketIdRouteImport.update({
+  id: '/buckets/$bucketId',
+  path: '/buckets/$bucketId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MediaIdRoute = MediaIdRouteImport.update({
   id: '/media/$id',
   path: '/media/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaMediaRoute = MediaMediaRouteImport.update({
+  id: '/media/media',
+  path: '/media/media',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -39,34 +63,75 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/app/tree': typeof AppTreeRoute
+  '/buckets/$bucketId': typeof BucketsBucketIdRoute
   '/media/$id': typeof MediaIdRoute
+  '/media/media': typeof MediaMediaRoute
+  '/buckets/': typeof BucketsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/app/tree': typeof AppTreeRoute
+  '/buckets/$bucketId': typeof BucketsBucketIdRoute
   '/media/$id': typeof MediaIdRoute
+  '/media/media': typeof MediaMediaRoute
+  '/buckets': typeof BucketsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/app/tree': typeof AppTreeRoute
+  '/buckets/$bucketId': typeof BucketsBucketIdRoute
   '/media/$id': typeof MediaIdRoute
+  '/media/media': typeof MediaMediaRoute
+  '/buckets/': typeof BucketsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/register' | '/media/$id'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/app/tree'
+    | '/buckets/$bucketId'
+    | '/media/$id'
+    | '/media/media'
+    | '/buckets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/register' | '/media/$id'
-  id: '__root__' | '/' | '/login' | '/register' | '/media/$id'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/app/tree'
+    | '/buckets/$bucketId'
+    | '/media/$id'
+    | '/media/media'
+    | '/buckets'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/register'
+    | '/app/tree'
+    | '/buckets/$bucketId'
+    | '/media/$id'
+    | '/media/media'
+    | '/buckets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  AppTreeRoute: typeof AppTreeRoute
+  BucketsBucketIdRoute: typeof BucketsBucketIdRoute
   MediaIdRoute: typeof MediaIdRoute
+  MediaMediaRoute: typeof MediaMediaRoute
+  BucketsIndexRoute: typeof BucketsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +157,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/tree': {
+      id: '/app/tree'
+      path: '/app/tree'
+      fullPath: '/app/tree'
+      preLoaderRoute: typeof AppTreeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buckets/': {
+      id: '/buckets/'
+      path: '/buckets'
+      fullPath: '/buckets/'
+      preLoaderRoute: typeof BucketsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/buckets/$bucketId': {
+      id: '/buckets/$bucketId'
+      path: '/buckets/$bucketId'
+      fullPath: '/buckets/$bucketId'
+      preLoaderRoute: typeof BucketsBucketIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/media/$id': {
       id: '/media/$id'
       path: '/media/$id'
       fullPath: '/media/$id'
       preLoaderRoute: typeof MediaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media/media': {
+      id: '/media/media'
+      path: '/media/media'
+      fullPath: '/media/media'
+      preLoaderRoute: typeof MediaMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -106,7 +199,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  AppTreeRoute: AppTreeRoute,
+  BucketsBucketIdRoute: BucketsBucketIdRoute,
   MediaIdRoute: MediaIdRoute,
+  MediaMediaRoute: MediaMediaRoute,
+  BucketsIndexRoute: BucketsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

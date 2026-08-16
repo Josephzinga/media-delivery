@@ -5,13 +5,14 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/handlers"
+	"github.com/scom/media-delivery/internal/handlers/auth"
 	"github.com/scom/media-delivery/internal/middleware"
 	"github.com/scom/media-delivery/internal/services"
 )
 
 type RouterConfig struct {
 	Config         *config.Config
-	AuthHandler    *handlers.AuthHandler
+	AuthHandler    *auth.AuthHandler
 	MediaHandler   *handlers.MediaHandler
 	StreamHandler  *handlers.StreamHandler
 	UploadHandler  *handlers.UploadHandler
@@ -70,6 +71,10 @@ func NewRouter(cfg RouterConfig) *gin.Engine {
 		api.GET("/media/:id", cfg.MediaHandler.GetMedia)
 		api.POST("/media", cfg.MediaHandler.CreateMedia)
 		api.DELETE("/media/:id", cfg.MediaHandler.DeleteMedia)
+		api.GET("/media/object/:name", cfg.MediaHandler.GetObject)
+		api.GET("/buckets", cfg.MediaHandler.ListBuckets)
+		api.GET("/buckets/:bucket/children", middleware.RequireRole("admin", "staff"), cfg.MediaHandler.GetBucketChildren)
+		api.GET("/buckets/:bucket/tree", middleware.RequireRole("admin", "staff"), cfg.MediaHandler.GetBucketTree)
 
 		api.POST("/projects", cfg.ProjectHandler.Create)
 		api.GET("/projects", middleware.RequireRole("admin", "staff"), cfg.ProjectHandler.Lists)

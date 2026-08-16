@@ -49,6 +49,7 @@ func NewConflict(code, message string) *AppError {
 
 func NewInternal(code, message string, err error) *AppError {
 	return &AppError{Code: code, Message: message, StatusCode: http.StatusInternalServerError, Err: err}
+
 }
 
 func NewTooManyRequests(code, message string) *AppError {
