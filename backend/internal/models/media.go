@@ -14,6 +14,7 @@ const (
 	MediaAudio    MediaType = "audio"
 	MediaImage    MediaType = "image"
 	MediaDocument MediaType = "document"
+	MediaOther    MediaType = "other"
 )
 
 type MediaStatus string
@@ -31,6 +32,7 @@ type Media struct {
 	Description string      `json:"description" db:"description"`
 	Type        MediaType   `json:"type" db:"type"`
 	Status      MediaStatus `json:"status" db:"status"`
+	Bucket      string      `json:"bucket" db:"bucket"`
 	Size        int64       `json:"size" db:"size_bytes"`
 	MimeType    string      `json:"mime_type" db:"mime_type"`
 	OriginalURL pgtype.Text `json:"original_url" db:"original_url"`

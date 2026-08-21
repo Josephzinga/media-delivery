@@ -15,11 +15,12 @@ import { ClientProvider } from "@/components/providers/query-client-provider";
 import { Suspense } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {UserStore} from "@/stores/user.store";
 
 interface RouterContext {
-  isAuthenticated: boolean;
-  user: User | null;
   queryClient: QueryClient;
+  auth: UserStore
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -53,22 +54,24 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html>
+    <html lang="fr" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        <ThemeProvider>
-          <Suspense
-            fallback={
-              <div className="flex h-screen items-center justify-center">
-                Chargement...
-              </div>
-            }
-          >
-            <SidebarProvider>{children}</SidebarProvider>
-          </Suspense>
-        </ThemeProvider>
+       <ThemeProvider defaultTheme="system">
+          <TooltipProvider>
+            <Suspense
+              fallback={
+                <div className="flex h-screen items-center justify-center">
+                  Chargement...
+                </div>
+              }
+            >
+              {children}
+            </Suspense>
+          </TooltipProvider>
+       </ThemeProvider>
         <Scripts />
       </body>
     </html>

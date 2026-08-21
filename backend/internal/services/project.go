@@ -15,44 +15,41 @@ type ProjectService struct {
 }
 
 type CreateProjectReq struct {
-	Name        string    `json:"name" bindig:"required"`
-	Description string    `json:"description" binding:"required"`
-	ClientID    uuid.UUID `json:"client_id" binding:"required"`
+	Name        string     `json:"name" binding:"required"`
+	Description string     `json:"description"`
+	ClientID    *uuid.UUID `json:"client_id"`
 }
 
-func NewProjectService(proejctRepo *repository.ProjectRepository, userRepo *repository.UserRepo) *ProjectService {
-	return &ProjectService{projectRepo: proejctRepo, userRepo: userRepo}
+func NewProjectService(projectRepo *repository.ProjectRepository, userRepo *repository.UserRepo) *ProjectService {
+	return &ProjectService{projectRepo: projectRepo, userRepo: userRepo}
 }
 
 func (s *ProjectService) Create(ctx context.Context, data *CreateProjectReq) (*models.Project, error) {
+	if data.ClientID != nil {
+		if client, err := s.userRepo.GetByID(ctx, *data.ClientID); err != nil {
+			return nil, errors.NewInternal("Échec de verification du client.", err)
+		} else if client == nil {
+			return nil, errors.NewNotFound("Client non trouvé.")
+		}
 
-	client, err := s.userRepo.GetByID(ctx, data.ClientID)
-	if err != nil {
-		return nil, errors.NewInternal("Echec de vérfification du client.", err)
 	}
-
-	if client == nil {
-		return nil, errors.NewNotFound("Client non trouvé.")
-	}
-
 	project, err := s.projectRepo.GetByName(ctx, data.Name)
 	if err != nil {
 		return nil, errors.NewInternal("Erreur lors de la vérification du projet.", err)
 	}
-
 	if project != nil {
 		return nil, errors.NewConflict("Un projet avec le même nom existe déjà.")
 	}
 
-	newProject, createError := s.projectRepo.CreateProject(data.Name, data.Description, data.ClientID, true)
+	newProject, createError := s.projectRepo.Create(uuid.New(), data.Name, data.Description, data.ClientID, true)
 	if createError != nil {
-		return nil , errors.NewInternal("Erreur lors de la création du projet.", err)
+		return nil, errors.NewInternal("Erreur lors de la création du projet.", err)
 	}
 	return newProject, nil
 }
 
-func (s *ProjectService) GetMany(page, limit int, userID string) ([]*models.Project, error) {
-	offset := (page - 1) * limit
+func (s *ProjectService) GetMany(page, limit int) ([]*models.Project, error) {
+	offset := page * limit
 	projects, err := s.projectRepo.GetProjects(page, offset)
 	if err != nil {
 		return nil, err

@@ -47,7 +47,7 @@ export function SignupForm({
             Fill in the form below to create your account
           </p>
         </div>
-        <FieldGroup className="grid gap-2 md:grid-cols-2">
+        <FieldGroup className="grid gap-2 sm:grid-cols-2">
           <Field className="">
             <FieldLabel htmlFor="name">Nom complet</FieldLabel>
             <Input
@@ -140,7 +140,7 @@ export function SignupForm({
         <Field>
           <FieldDescription className="text-center">
             Déjà un compte?{" "}
-            <Link to="/login" className="underline underline-offset-4">
+            <Link to="/auth/login" className="underline underline-offset-4">
               Connecter vous
             </Link>
           </FieldDescription>

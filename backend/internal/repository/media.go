@@ -2,9 +2,9 @@ package repository
 
 import (
 	"context"
-	"database/sql"
-	"log"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/scom/media-delivery/internal/models"
 )
@@ -13,8 +13,37 @@ type MediaRepository struct {
 	db *pgxpool.Pool
 }
 
-func NewMediaRespository(db *pgxpool.Pool) *MediaRepository {
+func NewMediaRepository(db *pgxpool.Pool) *MediaRepository {
 	return &MediaRepository{db}
+}
+
+func (r *MediaRepository) scanMedia(row pgx.Row) (*models.Media, error) {
+	var m models.Media
+	err := row.Scan(
+		&m.ID,
+		&m.Title,
+		&m.Description,
+		&m.MimeType,
+		&m.Status,
+		&m.Bucket,
+		&m.Size,
+		&m.HLSPath,
+		&m.Thumbnail,
+		&m.Duration,
+		&m.Type,
+		&m.OriginalURL,
+		&m.OwnerID,
+		&m.ProjectID,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+	)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &m, nil
 }
 
 func (p *MediaRepository) CreateMedia(media *models.Media) error {
@@ -36,39 +65,34 @@ func (p *MediaRepository) CreateMedia(media *models.Media) error {
 	return err
 }
 
-func (p *MediaRepository) GetMediaByID(id string) (*models.Media, error) {
-	media := &models.Media{}
-	query := `SELECT id, title, description, type, status, size_bytes, mime_type, 
-			  original_url, hls_path, thumbnail, duration_seconds, owner_id, project_id, created_at, updated_at
-			  FROM media WHERE id = $1`
-	err := p.db.QueryRow(context.Background(), query, id).Scan(
-		&media.ID,
-		&media.Title,
-		&media.Description,
-		&media.Type,
-		&media.Status,
-		&media.Size,
-		&media.MimeType,
-		&media.OriginalURL,
-		&media.HLSPath,
-		&media.Thumbnail,
-		&media.Duration,
-		&media.OwnerID,
-		&media.ProjectID,
-		&media.CreatedAt,
-		&media.UpdatedAt,
+func (r *MediaRepository) CreateComplete(ctx context.Context, media *models.Media) error {
+	query := `
+		INSERT INTO media (id, title, description, type, status, bucket, size_bytes, mime_type, original_url, owner_id, project_id, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`
+
+	_, err := r.db.Exec(ctx, query,
+		media.ID, media.Title, media.Description, media.Type, media.Status,
+		media.Bucket, media.Size, media.MimeType, media.OriginalURL,
+		media.OwnerID, media.ProjectID, media.CreatedAt, media.UpdatedAt,
 	)
-	log.Println(err)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return media, err
+	return err
 }
 
-func (r *MediaRepository) ListMedia(userID string, role string, limit, offset int) ([]*models.Media, error) {
+func (r *MediaRepository) FindByObjectKey(ctx context.Context, bucket, key string) (*models.Media, error) {
+	query := `SELECT id , title, description, mime_type, status, bucket, size_bytes, 
+	hls_path, thumbnail, duration_seconds, type, original_url, owner_id, project_id,  created_at, updated_at
+	FROM media WHERE bucket = $1 AND original_url = $2 LIMIT 1`
+	return r.scanMedia(r.db.QueryRow(ctx, query, bucket, key))
+}
+
+func (r *MediaRepository) GetMediaByID(ctx context.Context, id uuid.UUID) (*models.Media, error) {
+	query := `SELECT id , title, description, mime_type, status, bucket, size_bytes, 
+	        hls_path, thumbnail, duration_seconds, type, original_url, owner_id, project_id,  created_at, updated_at
+			FROM media WHERE id = $1`
+	return r.scanMedia(r.db.QueryRow(ctx, query, id))
+}
+
+func (r *MediaRepository) ListMedia(userID uuid.UUID, role string, limit, offset int) ([]*models.Media, error) {
 	var query string
 	var args []interface{}
 
@@ -109,7 +133,7 @@ func (r *MediaRepository) ListMedia(userID string, role string, limit, offset in
 	return medias, nil
 }
 
-func (p *MediaRepository) UpdateMediaStatus(id string, status models.MediaStatus, hlsPath, originalURL string) error {
+func (p *MediaRepository) UpdateMediaStatus(id uuid.UUID, status models.MediaStatus, hlsPath, originalURL string) error {
 	query := `UPDATE media SET status = $1, hls_path = $2, original_url = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4`
 	_, err := p.db.Exec(context.Background(),
 		query,
@@ -121,7 +145,7 @@ func (p *MediaRepository) UpdateMediaStatus(id string, status models.MediaStatus
 	return err
 }
 
-func (p *MediaRepository) DeleteMedia(id string) error {
+func (p *MediaRepository) DeleteMedia(id uuid.UUID) error {
 	query := `DELETE FROM media WHERE id = $1`
 	_, err := p.db.Exec(context.Background(), query, id)
 	return err

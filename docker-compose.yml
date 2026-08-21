@@ -95,7 +95,7 @@ services:
   api:
     build:
       context: ./backend
-      dockerfile: dev.Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: media_api
     depends_on:
       postgres:
@@ -147,15 +147,16 @@ services:
       # FFmpeg / Transcodage
       HLS_OUTPUT_DIR: ${HLS_OUTPUT_DIR:-/data/hls}
       NAS_MEDIA_PATH: ${NAS_MEDIA_PATH:-/data/media}
+      TMP_UPLOADS_PATH: ${TMP_UPLOADS_PATH:-/tmp/uploads}
 
       # CORS
 
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
     volumes:
-      # Montage du NAS pour accès direct aux fichiers
-      - /mnt/media/:/data
-      # Dossier temporaire pour uploads
-      - ./mnt/media/tmp:/tmp/uploads
+      - ./backend:/app
+      - go_mod_cache:/go/pkg/mod
+      - /mnt/media:/data
+      - /mnt/media/tmp/uploads:/tmp/uploads
     ports:
       - "8080:8080"
     networks:
@@ -177,7 +178,9 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      # Servir directement les fichiers HLS depuis le NS
+      - /mnt/media:/data:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "80:80"
       - "443:443"
@@ -187,6 +190,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  go_mod_cache:
 
 networks:
   media_net:

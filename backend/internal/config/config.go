@@ -71,6 +71,7 @@ func Load() *Config {
 			Port: getEnv("SERVER_PORT", "8080"),
 			Env:  getEnv("SERVER_ENV", "development"),
 			Host: getEnv("SERVER_HOST", "localhost"),
+			
 		},
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),

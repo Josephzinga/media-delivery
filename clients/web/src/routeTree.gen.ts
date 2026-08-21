@@ -10,128 +10,135 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AppRouteRouteImport } from './routes/app/route'
+import { Route as AuthRouteRouteImport } from './routes/auth/route'
+import { Route as AppClientsRouteImport } from './routes/app/clients'
+import { Route as AppDashboardRouteImport } from './routes/app/dashboard'
+import { Route as AppTestRouteImport } from './routes/app/test'
 import { Route as AppTreeRouteImport } from './routes/app/tree'
-import { Route as BucketsIndexRouteImport } from './routes/buckets/index'
-import { Route as BucketsBucketIdRouteImport } from './routes/buckets/$bucketId'
-import { Route as MediaIdRouteImport } from './routes/media/$id'
-import { Route as MediaMediaRouteImport } from './routes/media/media'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppClientsRoute = AppClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppTestRoute = AppTestRouteImport.update({
+  id: '/test',
+  path: '/test',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppTreeRoute = AppTreeRouteImport.update({
-  id: '/app/tree',
-  path: '/app/tree',
-  getParentRoute: () => rootRouteImport,
+  id: '/tree',
+  path: '/tree',
+  getParentRoute: () => AppRouteRoute,
 } as any)
-const BucketsIndexRoute = BucketsIndexRouteImport.update({
-  id: '/buckets/',
-  path: '/buckets/',
-  getParentRoute: () => rootRouteImport,
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
-const BucketsBucketIdRoute = BucketsBucketIdRouteImport.update({
-  id: '/buckets/$bucketId',
-  path: '/buckets/$bucketId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MediaIdRoute = MediaIdRouteImport.update({
-  id: '/media/$id',
-  path: '/media/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MediaMediaRoute = MediaMediaRouteImport.update({
-  id: '/media/media',
-  path: '/media/media',
-  getParentRoute: () => rootRouteImport,
+const AuthRegisterRoute = AuthRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
+  '/app': typeof AppRouteRouteWithChildren
+  '/auth': typeof AuthRouteRouteWithChildren
+  '/app/clients': typeof AppClientsRoute
+  '/app/dashboard': typeof AppDashboardRoute
+  '/app/test': typeof AppTestRoute
   '/app/tree': typeof AppTreeRoute
-  '/buckets/$bucketId': typeof BucketsBucketIdRoute
-  '/media/$id': typeof MediaIdRoute
-  '/media/media': typeof MediaMediaRoute
-  '/buckets/': typeof BucketsIndexRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
+  '/app': typeof AppRouteRouteWithChildren
+  '/auth': typeof AuthRouteRouteWithChildren
+  '/app/clients': typeof AppClientsRoute
+  '/app/dashboard': typeof AppDashboardRoute
+  '/app/test': typeof AppTestRoute
   '/app/tree': typeof AppTreeRoute
-  '/buckets/$bucketId': typeof BucketsBucketIdRoute
-  '/media/$id': typeof MediaIdRoute
-  '/media/media': typeof MediaMediaRoute
-  '/buckets': typeof BucketsIndexRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
+  '/app': typeof AppRouteRouteWithChildren
+  '/auth': typeof AuthRouteRouteWithChildren
+  '/app/clients': typeof AppClientsRoute
+  '/app/dashboard': typeof AppDashboardRoute
+  '/app/test': typeof AppTestRoute
   '/app/tree': typeof AppTreeRoute
-  '/buckets/$bucketId': typeof BucketsBucketIdRoute
-  '/media/$id': typeof MediaIdRoute
-  '/media/media': typeof MediaMediaRoute
-  '/buckets/': typeof BucketsIndexRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/register': typeof AuthRegisterRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/login'
-    | '/register'
+    | '/app'
+    | '/auth'
+    | '/app/clients'
+    | '/app/dashboard'
+    | '/app/test'
     | '/app/tree'
-    | '/buckets/$bucketId'
-    | '/media/$id'
-    | '/media/media'
-    | '/buckets/'
+    | '/auth/login'
+    | '/auth/register'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/login'
-    | '/register'
+    | '/app'
+    | '/auth'
+    | '/app/clients'
+    | '/app/dashboard'
+    | '/app/test'
     | '/app/tree'
-    | '/buckets/$bucketId'
-    | '/media/$id'
-    | '/media/media'
-    | '/buckets'
+    | '/auth/login'
+    | '/auth/register'
   id:
     | '__root__'
     | '/'
-    | '/login'
-    | '/register'
+    | '/app'
+    | '/auth'
+    | '/app/clients'
+    | '/app/dashboard'
+    | '/app/test'
     | '/app/tree'
-    | '/buckets/$bucketId'
-    | '/media/$id'
-    | '/media/media'
-    | '/buckets/'
+    | '/auth/login'
+    | '/auth/register'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  LoginRoute: typeof LoginRoute
-  RegisterRoute: typeof RegisterRoute
-  AppTreeRoute: typeof AppTreeRoute
-  BucketsBucketIdRoute: typeof BucketsBucketIdRoute
-  MediaIdRoute: typeof MediaIdRoute
-  MediaMediaRoute: typeof MediaMediaRoute
-  BucketsIndexRoute: typeof BucketsIndexRoute
+  AppRouteRoute: typeof AppRouteRouteWithChildren
+  AuthRouteRoute: typeof AuthRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -143,67 +150,101 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/register': {
-      id: '/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof RegisterRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/clients': {
+      id: '/app/clients'
+      path: '/clients'
+      fullPath: '/app/clients'
+      preLoaderRoute: typeof AppClientsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/dashboard': {
+      id: '/app/dashboard'
+      path: '/dashboard'
+      fullPath: '/app/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/test': {
+      id: '/app/test'
+      path: '/test'
+      fullPath: '/app/test'
+      preLoaderRoute: typeof AppTestRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/app/tree': {
       id: '/app/tree'
-      path: '/app/tree'
+      path: '/tree'
       fullPath: '/app/tree'
       preLoaderRoute: typeof AppTreeRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AppRouteRoute
     }
-    '/buckets/': {
-      id: '/buckets/'
-      path: '/buckets'
-      fullPath: '/buckets/'
-      preLoaderRoute: typeof BucketsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
-    '/buckets/$bucketId': {
-      id: '/buckets/$bucketId'
-      path: '/buckets/$bucketId'
-      fullPath: '/buckets/$bucketId'
-      preLoaderRoute: typeof BucketsBucketIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/media/$id': {
-      id: '/media/$id'
-      path: '/media/$id'
-      fullPath: '/media/$id'
-      preLoaderRoute: typeof MediaIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/media/media': {
-      id: '/media/media'
-      path: '/media/media'
-      fullPath: '/media/media'
-      preLoaderRoute: typeof MediaMediaRouteImport
-      parentRoute: typeof rootRouteImport
+    '/auth/register': {
+      id: '/auth/register'
+      path: '/register'
+      fullPath: '/auth/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
   }
 }
 
+interface AppRouteRouteChildren {
+  AppClientsRoute: typeof AppClientsRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppTestRoute: typeof AppTestRoute
+  AppTreeRoute: typeof AppTreeRoute
+}
+
+const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppClientsRoute: AppClientsRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppTestRoute: AppTestRoute,
+  AppTreeRoute: AppTreeRoute,
+}
+
+const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
+  AppRouteRouteChildren,
+)
+
+interface AuthRouteRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthRegisterRoute: typeof AuthRegisterRoute
+}
+
+const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+  AuthRegisterRoute: AuthRegisterRoute,
+}
+
+const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
+  AuthRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  LoginRoute: LoginRoute,
-  RegisterRoute: RegisterRoute,
-  AppTreeRoute: AppTreeRoute,
-  BucketsBucketIdRoute: BucketsBucketIdRoute,
-  MediaIdRoute: MediaIdRoute,
-  MediaMediaRoute: MediaMediaRoute,
-  BucketsIndexRoute: BucketsIndexRoute,
+  AppRouteRoute: AppRouteRouteWithChildren,
+  AuthRouteRoute: AuthRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -31,7 +32,7 @@ const uploadSessionTTL = 24 * time.Hour
 // UploadSession est la struct sérialisée en JSON dans Redis (clé unique par upload)
 type UploadSession struct {
 	UploadID    string       `json:"upload_id"`
-	MediaID     string       `json:"media_id"`
+	MediaID     uuid.UUID    `json:"media_id"`
 	FileName    string       `json:"file_name"`
 	MimeType    string       `json:"mime_type"`
 	TotalSize   uint         `json:"total_size"`
@@ -83,7 +84,7 @@ func NewUploadService(cfg *config.Config, redisClient *redis.Client, mediaSrv *M
 
 // --- Init ---
 
-func (s *UploadService) Init(ctx context.Context, fileName string, totalSize uint, mimeType, mediaID string) (*UploadData, error) {
+func (s *UploadService) Init(ctx context.Context, fileName string, totalSize uint, mimeType string, mediaID uuid.UUID) (*UploadData, error) {
 	uploadID := uuid.New().String()
 	chunkSize := s.cfg.Upload.ChunkSize
 	totalChunks := int((totalSize + uint(chunkSize) - 1) / uint(chunkSize))
@@ -132,7 +133,12 @@ func (s *UploadService) SaveChunk(ctx context.Context, uploadID string, chunkInd
 	if err != nil {
 		return nil, errors.NewInternal("Erreur sauvegarde chunk.", err)
 	}
-	defer out.Close()
+	defer func(out *os.File) {
+		err := out.Close()
+		if err != nil {
+			log.Fatal("Erreur lors de fermeture du fichier", err)
+		}
+	}(out)
 
 	if _, err := io.Copy(out, chunk); err != nil {
 		return nil, errors.NewInternal("Erreur écriture chunk.", err)
@@ -167,7 +173,7 @@ func (s *UploadService) SaveChunk(ctx context.Context, uploadID string, chunkInd
 
 // --- Complete ---
 
-func (s *UploadService) Complete(ctx context.Context, uploadID string) (*CompleteResult, error) {
+func (s *UploadService) Completev1(ctx context.Context, uploadID, bucketName string) (*CompleteResult, error) {
 	session, err := s.getSession(ctx, uploadID)
 	if err != nil {
 		return nil, err
@@ -186,6 +192,7 @@ func (s *UploadService) Complete(ctx context.Context, uploadID string) (*Complet
 
 	dir := s.uploadDir(uploadID)
 	finalPath := filepath.Join(dir, "final_"+session.FileName)
+	log.Println("Le chemin finial est: ", finalPath)
 
 	finalFile, err := os.Create(finalPath)
 	if err != nil {
@@ -216,7 +223,8 @@ func (s *UploadService) Complete(ctx context.Context, uploadID string) (*Complet
 
 	objectName := fmt.Sprintf("uploads/%s/%s", session.MediaID, session.FileName)
 
-	if _, err := s.minioSrv.UploadFile(ctx, "java-courses", objectName, finalPath, stat.Size(), session.MimeType); err != nil {
+	if _, err := s.minioSrv.UploadFile(ctx, bucketName, objectName, finalPath, stat.Size(),
+		session.MimeType); err != nil {
 		return nil, errors.NewInternal("Erreur upload vers MinIO.", err)
 	}
 
@@ -230,23 +238,157 @@ func (s *UploadService) Complete(ctx context.Context, uploadID string) (*Complet
 		if err := s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusProcessing, "", objectName); err != nil {
 			return nil, errors.NewInternal("Erreur mise à jour statut média.", err)
 		}
-		go s.ffmpeg.GenerateHLS(context.Background(), session.MediaID, finalPath)
+
+		cleanupCtx := context.Background()
+
+		go func(finalPath string, mediaID uuid.UUID, dirToClean string) {
+			defer func() {
+				// Utilisation de dirToClean (passé en paramètre)
+				if err := os.RemoveAll(dirToClean); err != nil {
+					log.Printf("Erreur lors de la suppression du dossier upload après transcodage: %v", err)
+				}
+
+				// Utilisation de cleanupCtx au lieu du ctx de la requête HTTP
+				if err := s.redisClient.Del(cleanupCtx, chunksSetKey(uploadID)).Err(); err != nil {
+					log.Printf("Erreur lors de la suppression de la clé Redis: %v", err)
+				}
+			}()
+
+			job, err := s.ffmpeg.GenerateHLS(ctx, mediaID, finalPath)
+			if err != nil {
+				log.Printf("Erreur GenerateHLS: %v", err)
+				return // Le defer s'exécutera quand même
+			}
+
+			log.Printf("Job de génération HLS réussi: %v", job)
+
+		}(finalPath, session.MediaID, dir)
+
+	} else {
+		if err := os.RemoveAll(dir); err != nil {
+			log.Println("Erreur lors de la suppression des fichiers non-vidéo.", err)
+		}
+		if err := s.redisClient.Del(ctx, chunksSetKey(uploadID)).Err(); err != nil {
+			log.Printf("Erreur lors de la suppression de la clé Redis: %v", err)
+		}
 	}
 
 	session.Status = UploadStatusCompleted
 	_ = s.saveSession(ctx, session) // best-effort, la session expire de toute façon
 
-	// Nettoyage
-	s.redisClient.Del(ctx, chunksSetKey(uploadID))
-	if err := os.RemoveAll(dir); err != nil {
-		// on ne fait pas échouer la requête pour ça, juste log côté handler
-	}
-
 	return &CompleteResult{
-		MediaID:    session.MediaID,
+		MediaID:    session.MediaID.String(),
 		Status:     status,
 		ObjectName: objectName,
 	}, nil
+}
+
+func (s *UploadService) Complete(ctx context.Context, uploadID string, bucketName string) (*CompleteResult, error) {
+	session, err := s.getSession(ctx, uploadID)
+	if err != nil {
+		return nil, err
+	}
+
+	received, err := s.redisClient.SCard(ctx, chunksSetKey(uploadID)).Result()
+	if err != nil {
+		return nil, errors.NewInternal("Erreur vérification progression.", err)
+	}
+	if int(received) != session.TotalChunks {
+		return nil, errors.NewBadRequest(
+			fmt.Sprintf("Upload incomplet : %d/%d chunks reçus.", received, session.TotalChunks),
+		)
+	}
+
+	// Marque le média comme "en assemblage" et répond TOUT DE SUITE
+	if err := s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusProcessing, "", ""); err != nil {
+		return nil, err
+	}
+
+	// Le vrai travail lourd part en arrière-plan, avec un contexte détaché
+	// (context.Background() — surtout PAS c.Request.Context(), qui serait annulé
+	// dès que cette fonction retourne)
+	go s.assembleAndUpload(context.Background(), session, uploadID, bucketName)
+
+	return &CompleteResult{
+		MediaID:    session.MediaID.String(),
+		Status:     "assembling",
+		ObjectName: fmt.Sprintf("uploads/%s/%s", session.MediaID, session.FileName),
+	}, nil
+}
+
+func (s *UploadService) assembleAndUpload(ctx context.Context, session *UploadSession, uploadID, bucketName string) {
+	dir := s.uploadDir(uploadID)
+	finalPath := filepath.Join(dir, "final_"+session.FileName)
+
+	finalFile, err := os.Create(finalPath)
+	if err != nil {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+		return
+	}
+
+	for i := 0; i < session.TotalChunks; i++ {
+		chunkPath := filepath.Join(dir, fmt.Sprintf("chunk_%d", i))
+		chunkFile, err := os.Open(chunkPath)
+		if err != nil {
+			finalFile.Close()
+			s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+			return
+		}
+		// io.Copy en streaming, PAS os.ReadFile — évite de charger le chunk entier en RAM
+		if _, err := io.Copy(finalFile, chunkFile); err != nil {
+			chunkFile.Close()
+			finalFile.Close()
+			s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+			return
+		}
+		chunkFile.Close()
+	}
+	if err := finalFile.Close(); err != nil {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+		return
+	}
+
+	stat, err := os.Stat(finalPath)
+	if err != nil {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+		return
+	}
+
+	objectName := fmt.Sprintf("uploads/%s/%s", session.MediaID, session.FileName)
+	if _, err := s.minioSrv.UploadFile(ctx, bucketName, objectName, finalPath, stat.Size(), session.MimeType); err != nil {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+		return
+	}
+
+	if err := s.mediaSrv.UpdateMediaAfterUpload(session.MediaID, objectName, stat.Size(), session.MimeType); err != nil {
+		return
+	}
+
+	if isVideo(session.MimeType) {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusProcessing, "", "")
+
+		// Bloquant ICI — on est déjà dans une goroutine (lancée depuis Complete),
+		// donc pas besoin (et surtout pas question) d'en relancer une autre.
+		func() {
+			defer func() {
+				if err := os.Remove(finalPath); err != nil {
+					log.Printf("Erreur suppression fichier temp %s: %v", finalPath, err)
+				}
+			}()
+
+			if _, err := s.ffmpeg.GenerateHLS(ctx, session.MediaID, finalPath); err != nil {
+				log.Printf("Transcodage échoué pour %s: %v", session.MediaID, err)
+				s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusError, "", "")
+				return
+			}
+			s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusReady, "", "")
+		}()
+	} else {
+		s.mediaSrv.UpdateMediaStatus(session.MediaID, models.StatusReady, "", "")
+	}
+
+	s.redisClient.Del(ctx, chunksSetKey(uploadID))
+	os.RemoveAll(dir) // s
 }
 
 func isVideo(mimeType string) bool {

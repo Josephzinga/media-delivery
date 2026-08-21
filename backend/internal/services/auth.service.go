@@ -79,7 +79,7 @@ func (s *AuthService) Login(ctx context.Context, identifier string, password str
 	}
 
 	if user == nil {
-		return nil, errors.NewNotFound("USER_NOT_FOUND", "Utisateur not trouvé.")
+		return nil, errors.NewNotFound("USER_NOT_FOUND", "Utilisateur not trouvé.")
 	}
 
 	if !user.Active {
@@ -102,7 +102,6 @@ func (s *AuthService) Login(ctx context.Context, identifier string, password str
 }
 
 func (s *AuthService) Register(ctx context.Context, user *models.User) (*models.User, error) {
-
 	if user.Email != nil {
 		if exists, err := s.userRepo.GetByEmail(ctx, *user.Email); err != nil {
 			log.Println("Exsitt", exists, err)
@@ -116,7 +115,7 @@ func (s *AuthService) Register(ctx context.Context, user *models.User) (*models.
 		if exists, err := s.userRepo.GetByPhoneNumber(ctx, *user.PhoneNumber); err != nil {
 			return nil, errors.NewInternal("DB_ERROR", "Erreur interne du serveur", err)
 		} else if exists != nil {
-			return nil, errors.NewConflict("EMAIL_ERROR", "Numéro de Téléphone déjà utilisé.")
+			return nil, errors.NewConflict("PHONE_ERROR", "Numéro de Téléphone déjà utilisé.")
 		}
 	}
 
@@ -164,18 +163,30 @@ func (s *AuthService) ValidateToken(tokenString string) (*TokenClaims, error) {
 	return nil, errors.ErrTokenInvalid
 }
 
-func (s *AuthService) RefreshAccessToken(refreshToken string) (string, error) {
-	ctx := context.Background()
+func (s *AuthService) RefreshAccessToken(ctx context.Context, refreshToken string) (string, error) {
 	userID, err := s.redis.Get(ctx, "refresh:"+refreshToken).Result()
 	if err != nil {
 		return "", errors.NewBadRequest("INVALID_REFRESH_TOKEN", "Refresh token invalide où expiré.")
 	}
+	userUUID, _ := uuid.Parse(userID)
+
+	user, err := s.userRepo.GetByID(ctx, userUUID)
+	if err != nil {
+		return "", errors.NewInternal("DB_ERROR", "Erreur interne du serveur", err)
+	}
+	if user == nil {
+		return "", errors.NewNotFound("USER_NOT_FOUND", "Utilisatuer non trouvé.")
+	}
 
 	accessClaims := TokenClaims{
-		UserID: userID,
+		UserID:      user.ID.String(),
+		Email:       user.Email,
+		Role:        string(user.Role),
+		PhoneNumber: user.PhoneNumber,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.cfg.Expiry)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Subject:   user.ID.String(),
 		},
 	}
 
@@ -209,7 +220,7 @@ func (s *AuthService) ForgotPassword(ctx context.Context, identifier string) (*F
 		Attempts:  0,
 		Method:    method,
 		Type:      "forgot_password",
-		UserID:    user.ID,
+		UserID:    uuid.UUID(user.ID),
 		ExpiresAt: time.Now().UTC().Add(CodeExpiryMinutes * time.Minute),
 		CreatedAt: time.Now().UTC(),
 	}

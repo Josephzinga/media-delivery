@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -9,12 +10,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 
-	"github.com/scom/media-delivery/internal/api"
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/database"
 	"github.com/scom/media-delivery/internal/handlers"
 	"github.com/scom/media-delivery/internal/handlers/auth"
 	"github.com/scom/media-delivery/internal/repository"
+	api "github.com/scom/media-delivery/internal/router"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
 )
@@ -47,14 +48,14 @@ func main() {
 	redisClient := services.NewRedis(cfg.Redis)
 	minioClient := services.NewMinIO(cfg.MinIO)
 	userRepo := repository.NewUserRepository(db.Pool)
-	mediaRepo := repository.NewMediaRespository(db.Pool)
+	mediaRepo := repository.NewMediaRepository(db.Pool)
 	projectRepo := repository.NewProjectRepository(db.Pool)
 	verificationCodeRepo := repository.NewVerificationCodeRepository(db.Pool)
 
 	// Services
 	authSrv := services.NewAuthService(cfg.JWT, redisClient, userRepo, verificationCodeRepo)
-	mediaSrv := services.NewMediaService(mediaRepo, minioClient, cfg)
 	ffmpegSrv := services.NewFFmpegService(cfg.FFmpeg)
+	mediaSrv := services.NewMediaService(mediaRepo, minioClient, cfg, ffmpegSrv)
 	userSrv := services.NewUserService(userRepo)
 	projectSrv := services.NewProjectService(projectRepo, userRepo)
 	uploadSrv := services.NewUploadService(cfg, redisClient, mediaSrv, ffmpegSrv, minioClient)
@@ -62,8 +63,9 @@ func main() {
 	// handlers
 	authHandler := auth.NewAuthHandler(authSrv, userSrv, cfg)
 	mediaHandler := handlers.NewMediaHandler(mediaSrv, minioClient)
+	rawHandler := handlers.NewRawHandler(minioClient, mediaSrv, userSrv)
 	streamHandler := handlers.NewStreamHandler(mediaSrv, cfg, ffmpegSrv)
-	uploadhandler := handlers.NewUploadHandler(uploadSrv)
+	uploadHandler := handlers.NewUploadHandler(uploadSrv)
 	projectHandler := handlers.NewProjectHandler(projectSrv)
 	userHandler := handlers.NewUserHandler(userSrv)
 
@@ -73,9 +75,10 @@ func main() {
 			AuthHandler:    authHandler,
 			MediaHandler:   mediaHandler,
 			StreamHandler:  streamHandler,
-			UploadHandler:  uploadhandler,
+			UploadHandler:  uploadHandler,
 			ProjectHandler: projectHandler,
 			UserHandler:    userHandler,
+			RawHandler:     rawHandler,
 			ConfigService: &api.ConfigService{
 				AuthSrv:     authSrv,
 				RedisClient: redisClient,
@@ -90,7 +93,7 @@ func main() {
 	}
 
 	log.Printf("🚀 Serveur démarré sur le port %s", cfg.Server.Port)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Erreur démarrage serveur: %v", err)
 	}
 }

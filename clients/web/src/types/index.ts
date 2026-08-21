@@ -1,25 +1,28 @@
 export interface User {
   id: string;
   email: string | null;
+  active: boolean;
   fullName: string;
-  role: 'admin' | 'staff' | 'client';
+  role: "admin" | "staff" | "client";
   phoneNumber: string | null;
-  profile: Profile | null
+  profile: Profile | null;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 export interface Profile {
-  id : string;
+  id: string;
   firstName: string;
   lastName: string;
   bio: string | null;
   avatarUrl: string | null;
-  address: string
+  address: string;
 }
 export interface Media {
   id: string;
   title: string;
   description: string;
-  type: 'video' | 'audio' | 'image' | 'document';
-  status: 'uploading' | 'processing' | 'ready' | 'error';
+  type: "video" | "audio" | "image" | "document";
+  status: "uploading" | "processing" | "ready" | "error";
   size: number;
   mime_type: string;
   original_url: string;
@@ -35,6 +38,18 @@ export interface UploadSession {
   upload_id: string;
   chunk_size: number;
   total_chunks: number;
+}
+
+export interface StreamSession {
+  streamUrl: string;
+  type: string;
+  qualities: Quality[]
+}
+
+export interface Quality {
+  bandwidth: number;
+  resolution: string;
+  url: string
 }
 
 export interface AuthResponse {

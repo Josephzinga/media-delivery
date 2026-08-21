@@ -1,0 +1,1 @@
+ALTER TABLE media ADD COLUMN bucket VARCHAR NOT NULL DEFAULT 'uploads';

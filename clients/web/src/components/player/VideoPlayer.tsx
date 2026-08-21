@@ -1,8 +1,16 @@
-'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Hls from 'hls.js';
-import { Play, Pause, Volume2, VolumeX, Maximize, SkipBack, SkipForward, Settings } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import Hls from "hls.js";
+import {
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize,
+  SkipBack,
+  SkipForward,
+  Settings,
+} from "lucide-react";
 
 interface VideoPlayerProps {
   src: string;
@@ -19,9 +27,9 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [quality, setQuality] = useState('auto');
+  const [quality, setQuality] = useState("auto");
   const [showQualityMenu, setShowQualityMenu] = useState(false);
-  const controlsTimeoutRef = useRef<NodeJS.Timeout>();
+  const controlsTimeoutRef = useRef<NodeJS.Timeout>(null);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -36,19 +44,19 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        console.log('HLS manifest parsed');
+        console.log("HLS manifest parsed");
       });
 
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
-          console.error('HLS error:', data);
+          console.error("HLS error:", data);
         }
       });
 
       return () => {
         hls.destroy();
       };
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = src;
     }
   }, [src]);
@@ -61,14 +69,14 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
     const updateDuration = () => setDuration(video.duration);
     const onEnded = () => setIsPlaying(false);
 
-    video.addEventListener('timeupdate', updateTime);
-    video.addEventListener('loadedmetadata', updateDuration);
-    video.addEventListener('ended', onEnded);
+    video.addEventListener("timeupdate", updateTime);
+    video.addEventListener("loadedmetadata", updateDuration);
+    video.addEventListener("ended", onEnded);
 
     return () => {
-      video.removeEventListener('timeupdate', updateTime);
-      video.removeEventListener('loadedmetadata', updateDuration);
-      video.removeEventListener('ended', onEnded);
+      video.removeEventListener("timeupdate", updateTime);
+      video.removeEventListener("loadedmetadata", updateDuration);
+      video.removeEventListener("ended", onEnded);
     };
   }, []);
 
@@ -121,7 +129,7 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
   const handleMouseMove = () => {
@@ -157,7 +165,9 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
       )}
 
       {/* Controls */}
-      <div className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+      <div
+        className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"}`}
+      >
         {/* Progress bar */}
         <div className="mb-3">
           <input
@@ -172,8 +182,15 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={togglePlay} className="text-white hover:text-primary-400 transition-colors">
-              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+            <button
+              onClick={togglePlay}
+              className="text-white hover:text-primary-400 transition-colors"
+            >
+              {isPlaying ? (
+                <Pause className="w-5 h-5" />
+              ) : (
+                <Play className="w-5 h-5" />
+              )}
             </button>
 
             <button className="text-white/70 hover:text-white transition-colors">
@@ -184,8 +201,15 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
             </button>
 
             <div className="flex items-center gap-2">
-              <button onClick={toggleMute} className="text-white hover:text-primary-400 transition-colors">
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              <button
+                onClick={toggleMute}
+                className="text-white hover:text-primary-400 transition-colors"
+              >
+                {isMuted ? (
+                  <VolumeX className="w-4 h-4" />
+                ) : (
+                  <Volume2 className="w-4 h-4" />
+                )}
               </button>
               <input
                 type="range"
@@ -214,11 +238,14 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
               </button>
               {showQualityMenu && (
                 <div className="absolute bottom-full right-0 mb-2 bg-dark-800 border border-slate-700 rounded-lg py-1 min-w-[120px]">
-                  {['Auto', '1080p', '720p', '480p'].map((q) => (
+                  {["Auto", "1080p", "720p", "480p"].map((q) => (
                     <button
                       key={q}
-                      onClick={() => { setQuality(q.toLowerCase()); setShowQualityMenu(false); }}
-                      className={`w-full text-left px-3 py-1.5 text-sm ${quality === q.toLowerCase() ? 'text-primary-400 bg-primary-500/10' : 'text-slate-300 hover:bg-slate-700'}`}
+                      onClick={() => {
+                        setQuality(q.toLowerCase());
+                        setShowQualityMenu(false);
+                      }}
+                      className={`w-full text-left px-3 py-1.5 text-sm ${quality === q.toLowerCase() ? "text-primary-400 bg-primary-500/10" : "text-slate-300 hover:bg-slate-700"}`}
                     >
                       {q}
                     </button>
@@ -227,7 +254,10 @@ export default function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
               )}
             </div>
 
-            <button onClick={toggleFullscreen} className="text-white/70 hover:text-white transition-colors">
+            <button
+              onClick={toggleFullscreen}
+              className="text-white/70 hover:text-white transition-colors"
+            >
               <Maximize className="w-4 h-4" />
             </button>
           </div>

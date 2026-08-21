@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -11,6 +10,7 @@ import (
 	"github.com/scom/media-delivery/internal/models"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
+	"github.com/scom/media-delivery/pkg/errors"
 )
 
 type MediaHandler struct {
@@ -73,53 +73,23 @@ func (h *MediaHandler) GetObject(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true, "object": object})
 }
 
-func (h *MediaHandler) ListObjects(c *gin.Context) {
-	ctx := c.Request.Context()
-	bucketName := c.Param("bucket")
-	prefix := c.DefaultQuery("prefix", "/")
-	limitString := c.DefaultQuery("limit", "10")
-	pageString := c.DefaultQuery("page", "0")
-
-	limit, err := strconv.Atoi(limitString)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "La limite dois être un entier valide."})
-	}
-	page, err := strconv.Atoi(pageString)
-
-	fmt.Println(limit, page)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Le nombre de page dois être un entier valide."})
-	}
-
-	objects, err := h.minioSrv.ListObjects(ctx, bucketName, fmt.Sprintf("%s/", prefix))
-	if err != nil {
-		utils.RespondError(c, err)
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"ok": true, "objects": objects})
-}
-
 // handlers/admin_tree.go
-func (h *MediaHandler) GetBucketChildren(c *gin.Context) {
+func (h *MediaHandler) ListObjects(c *gin.Context) {
 	bucket := c.Param("bucket")
 	prefix := c.Query("prefix") // vide = racine du bucket
+	recursiveString := c.DefaultQuery("recursive", "false")
 
-	children, err := h.minioSrv.ListChildren(c.Request.Context(), bucket, prefix)
+	recursive, err := strconv.ParseBool(recursiveString)
+	if err != nil {
+		utils.RespondError(c, errors.NewBadRequest("Erreur de conversion"))
+	}
+
+	objects, err := h.minioSrv.ListObjects(c.Request.Context(), bucket, prefix, recursive)
 	if err != nil {
 		utils.RespondError(c, utils.TranslateErrors(err))
 		return
 	}
-	c.JSON(http.StatusOK, children)
-}
-
-func (h *MediaHandler) GetBucketTree(c *gin.Context) {
-	bucket := c.Param("bucket")
-	tree, err := h.minioSrv.BuildTree(c.Request.Context(), bucket)
-	if err != nil {
-		utils.RespondError(c, utils.TranslateErrors(err))
-		return
-	}
-	c.JSON(http.StatusOK, tree)
+	c.JSON(http.StatusOK, objects)
 }
 
 func (h *MediaHandler) ListBuckets(c *gin.Context) {
@@ -128,7 +98,10 @@ func (h *MediaHandler) ListBuckets(c *gin.Context) {
 		utils.RespondError(c, utils.TranslateErrors(err))
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": buckets})
+	c.JSON(http.StatusOK, gin.H{
+		"success": false,
+		"data":    buckets,
+	})
 }
 
 // ListMedia liste les médias accessibles à l'utilisateur
@@ -142,7 +115,9 @@ func (h *MediaHandler) ListMedia(c *gin.Context) {
 		limit = 100
 	}
 
-	medias, err := h.mediaSrv.ListMedia(userID.(string), userRole.(string), page, limit)
+	userUUID, _ := uuid.Parse(userID.(string))
+
+	medias, err := h.mediaSrv.ListMedia(userUUID, userRole.(string), page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération médias"})
 		return
@@ -158,8 +133,8 @@ func (h *MediaHandler) ListMedia(c *gin.Context) {
 // GetMedia retourne un média spécifique
 func (h *MediaHandler) GetMedia(c *gin.Context) {
 	id := c.Param("id")
-
-	media, err := h.mediaSrv.GetMedia(id)
+	mediaUUID, _ := uuid.Parse(id)
+	media, err := h.mediaSrv.GetMedia(c.Request.Context(), mediaUUID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -175,9 +150,9 @@ func (h *MediaHandler) GetMedia(c *gin.Context) {
 // DeleteMedia supprime un média
 func (h *MediaHandler) DeleteMedia(c *gin.Context) {
 	id := c.Param("id")
-
+	mediaUUID, _ := uuid.Parse(id)
 	ctx := c.Request.Context()
-	if err := h.mediaSrv.DeleteMedia(ctx, id); err != nil {
+	if err := h.mediaSrv.DeleteMedia(ctx, mediaUUID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

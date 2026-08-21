@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-
 type VerificationCode struct {
 	ID        uuid.UUID `json:"id" db:"id"`
 	Code      string    `json:"-" db:"code"` // hashed

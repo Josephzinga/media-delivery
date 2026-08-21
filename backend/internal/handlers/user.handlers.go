@@ -77,16 +77,17 @@ func (h *UserHandler) CreateProfile(c *gin.Context) {
 func (h *UserHandler) LIstUsers(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	role := c.DefaultQuery("role", "client")
 	ctx := c.Request.Context()
 
-	clients, err := h.userSrv.GetMany(ctx, limit, page)
+	users, err := h.userSrv.GetMany(ctx, role, limit, page)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur interne du serveur."})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"ok": true, "data": clients, "limit": limit, "page": page})
+	c.JSON(http.StatusOK, gin.H{"ok": true, "data": users, "limit": limit, "page": page})
 
 }
 
@@ -120,9 +121,9 @@ func (h *UserHandler) GetMe(c *gin.Context) {
 		utils.RespondError(c, err)
 		return
 	}
-   user := &models.User{ID: userUUID, Role: models.Role(userRole.(string)), PhoneNumber: userPhoneNumber.(*string), Email: userEmail.(*string), Profile: profile}
+	user := &models.User{ID: userUUID, Role: models.Role(userRole.(string)), PhoneNumber: userPhoneNumber.(*string), Email: userEmail.(*string), Profile: profile}
 	c.JSON(http.StatusOK, gin.H{
-	    "ok": true,
-		"user": user,
+		"success": true,
+		"user":    user,
 	})
 }

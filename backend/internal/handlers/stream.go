@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/scom/media-delivery/internal/config"
 	"github.com/scom/media-delivery/internal/services"
 )
@@ -17,6 +20,12 @@ type StreamHandler struct {
 	mediaSrv *services.MediaService
 	cfg      *config.Config
 	ffmpeg   *services.FFmpegService
+}
+
+type Quality struct {
+	Resolution string `json:"resolution"`
+	BandWidth  int    `json:"band_width"`
+	Url        string `json:"url"`
 }
 
 func NewStreamHandler(mediaSrv *services.MediaService, cfg *config.Config, ffmpegSrv *services.FFmpegService) *StreamHandler {
@@ -30,8 +39,8 @@ func NewStreamHandler(mediaSrv *services.MediaService, cfg *config.Config, ffmpe
 // StreamHLS retourne la playlist master HLS
 func (h *StreamHandler) StreamHLS(c *gin.Context) {
 	mediaID := c.Param("id")
-
-	media, err := h.mediaSrv.GetMedia(mediaID)
+	mediaUUID, _ := uuid.Parse(mediaID)
+	media, err := h.mediaSrv.GetMedia(c.Request.Context(), mediaUUID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -56,7 +65,8 @@ func (h *StreamHandler) StreamHLS(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"stream_url": masterURL,
 		"type":       "hls",
-		"qualities": []map[string]interface{}{
+		"key":        media.OriginalURL,
+		"qualities": []map[string]any{
 			{"resolution": "1920x1080", "bandwidth": 4500000, "url": fmt.Sprintf("/hls/%s/1080p.m3u8", mediaID)},
 			{"resolution": "1280x720", "bandwidth": 2500000, "url": fmt.Sprintf("/hls/%s/720p.m3u8", mediaID)},
 			{"resolution": "854x480", "bandwidth": 1000000, "url": fmt.Sprintf("/hls/%s/480p.m3u8", mediaID)},
@@ -81,11 +91,14 @@ func (h *StreamHandler) ServeHLS(c *gin.Context) {
 	}
 
 	hlsDir := filepath.Join(h.cfg.FFmpeg.HLSOutputDir, mediaID)
-	fullPath := filepath.Join(hlsDir, cleanPath)
+	fullPath := filepath.Join(hlsDir, "")
+
+	log.Println("Le chemin du fichier: ", fullPath)
 
 	// Vérifier que le fichier existe
 	if _, err := os.Stat(fullPath); os.IsNotExist(err) {
 		c.AbortWithStatus(http.StatusNotFound)
+		log.Println("Le fichier n'existe pas.")
 		return
 	}
 
@@ -104,9 +117,9 @@ func (h *StreamHandler) ServeHLS(c *gin.Context) {
 // DownloadMedia génère une URL de téléchargement présignée
 func (h *StreamHandler) DownloadMedia(c *gin.Context) {
 	mediaID := c.Param("id")
-
+	mediaUUID, err := uuid.Parse(mediaID)
 	ctx := c.Request.Context()
-	url, err := h.mediaSrv.GetDownloadURL(ctx, mediaID, 15*time.Minute)
+	url, err := h.mediaSrv.GetDownloadURL(ctx, mediaUUID, 15*time.Minute)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -121,8 +134,8 @@ func (h *StreamHandler) DownloadMedia(c *gin.Context) {
 // RequestTranscode demande le transcodage d'un média
 func (h *StreamHandler) RequestTranscode(c *gin.Context) {
 	mediaID := c.Param("id")
-
-	media, err := h.mediaSrv.GetMedia(mediaID)
+	mediaUUID, err := uuid.Parse(mediaID)
+	media, err := h.mediaSrv.GetMedia(c.Request.Context(), mediaUUID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur récupération"})
 		return
@@ -132,9 +145,11 @@ func (h *StreamHandler) RequestTranscode(c *gin.Context) {
 		return
 	}
 
+	ctx := context.Background()
+
 	// Lancer le transcodage
 	inputPath := filepath.Join(h.cfg.FFmpeg.MediaPath, media.OriginalURL.String)
-	job, err := h.ffmpeg.GenerateHLS(c.Request.Context(), mediaID, inputPath)
+	job, err := h.ffmpeg.GenerateHLS(ctx, mediaUUID, inputPath)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

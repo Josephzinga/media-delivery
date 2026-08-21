@@ -6,8 +6,10 @@ import (
 	"log"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/scom/media-delivery/internal/config"
+	pgxUUID "github.com/vgarvardt/pgx-google-uuid/v5"
 )
 
 type Database struct {
@@ -27,7 +29,10 @@ func NewDatabase(cfg config.DatabaseConfig) *Database {
 	poolConfig.MaxConnLifetime = time.Hour
 	poolConfig.MaxConnIdleTime = 30 * time.Minute
 	poolConfig.HealthCheckPeriod = 5 * time.Minute
-
+	poolConfig.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+		pgxUUID.Register(conn.TypeMap())
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 

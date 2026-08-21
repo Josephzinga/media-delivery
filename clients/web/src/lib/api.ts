@@ -1,48 +1,12 @@
 import axios, { AxiosInstance } from "axios";
+import {serializeUser} from "@/utils/serializers";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_BASE = process.env.API_URL || "http://localhost";
 
 export const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true,
 });
-
-function getToken(): string | null {
-  if (typeof window !== "undefined") {
-    return localStorage.getItem("access_token");
-  }
-  return null;
-}
-
-async function fetchWithAuth(
-  url: string,
-  options: RequestInit = {},
-): Promise<Response> {
-  const token = getToken();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...((options.headers as Record<string, string>) || {}),
-  };
-
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_BASE}${url}`, {
-    ...options,
-    headers,
-  });
-
-  if (res.status === 401) {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
-    }
-  }
-
-  return res;
-}
 
 // ==================== AUTH ====================
 
@@ -76,24 +40,27 @@ export class AuthService {
   logout() {}
 
   async getMe() {
-    const res = await this.api.get("/api/me");
-    if (!res.data) throw new Error("Erreur de get me");
-    return res.data;
+    const res = await this.api.get<{user: any, success: boolean}>("/api/me");
+    if (!res.data.success) {
+      if (res.status === 401) {
+        await this.refresh()
+        const res2 = await this.api.get<{user: any, success: boolean}>("/api/me");
+        return serializeUser(res2.data.user);
+      }
+    }
+    if (!res.data) console.error("Erreur de get me");
+    return serializeUser(res.data.user)
   }
-}
-export const authservice = new AuthService(api);
+  private async refresh() {
+    const res = await this.api.post("/api/auth/refresh");
+    if (!res.data.success) {
+       return res.data?.error;
+    }
+  }
 
-// ==================== MEDIA ====================
-export async function listMedia(page = 1, limit = 20) {
-  const res = await api.get(`/api/media?page=${page}&limit=${limit}`);
-  return res.data;
 }
+export const authService = new AuthService(api);
 
-export async function getMedia(id: string) {
-  const res = await fetchWithAuth(`/api/media/${id}`);
-  if (!res.ok) throw new Error("Media non trouve");
-  return res.json();
-}
 
 export async function createMedia(
   title: string,
@@ -154,7 +121,7 @@ export async function uploadChunk(
   formData.append("chunk", chunk);
 
   const res = await api.post(
-    `${API_BASE}/api/upload/chunk/${uploadId}`,
+    `/api/upload/chunk/${uploadId}`,
     formData,
   );
   return res.data;

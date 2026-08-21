@@ -43,7 +43,9 @@ func (c *Client) SendOTP(toEmail, otpCode string) error {
 	}
 	payload.From.Email = "noreply@example.com"
 	payload.From.Name = "Media Delivery"
-	payload.To = append(payload.To, struct{ Email string `json:"email"` }{Email: toEmail})
+	payload.To = append(payload.To, struct {
+		Email string `json:"email"`
+	}{Email: toEmail})
 
 	body, err := json.Marshal(payload)
 	if err != nil {

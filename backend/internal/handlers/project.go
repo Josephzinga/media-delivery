@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -20,7 +21,7 @@ func NewProjectHandler(projectSrv *services.ProjectService) *ProjectHandler {
 
 func (h *ProjectHandler) Create(c *gin.Context) {
 	var req services.CreateProjectReq
-
+	log.Println(req.ClientID)
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.RespondError(c, utils.TranslateErrors(err))
 		return
@@ -32,17 +33,17 @@ func (h *ProjectHandler) Create(c *gin.Context) {
 		return
 	}
 
-	message := fmt.Sprintf("Project %s crée avec succés.", req.Name)
+	message := fmt.Sprintf("Project %s crée avec succès.", req.Name)
 	utils.RespondCreated(c, result, message)
 }
 
 func (h *ProjectHandler) Lists(c *gin.Context) {
-	userID, _ := c.Get("userID")
+	_, _ = c.Get("userID")
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "0"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 
-	projects, err := h.projectSrv.GetMany(page, limit, userID.(string))
+	projects, err := h.projectSrv.GetMany(page, limit)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur interne du serveur"})

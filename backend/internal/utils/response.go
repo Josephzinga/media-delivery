@@ -1,11 +1,13 @@
 package utils
 
 import (
+	"errors"
 	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apperrors "github.com/scom/media-delivery/internal/errors"
+	apperrorsV1 "github.com/scom/media-delivery/internal/errors"
+	apperrosV2 "github.com/scom/media-delivery/pkg/errors"
 )
 
 // RespondSuccess envoie une reponse 200 avec data
@@ -38,18 +40,27 @@ func RespondError(c *gin.Context, err error) {
 	message := "Une erreur interne est survenue"
 
 	// Type assertion: est-ce une AppError ?
-	if appErr, ok := err.(*apperrors.AppError); ok {
-		statusCode = appErr.StatusCode
-		code = appErr.Code
-		message = appErr.Message
+	var appErrV1 *apperrorsV1.AppError
+	var appErrV2 *apperrosV2.AppError
+	if errors.As(err, &appErrV1) {
+		statusCode = appErrV1.StatusCode
+		code = appErrV1.Code
+		message = appErrV1.Message
 
 		// Log l'erreur interne si presente (pour le debug)
-		if appErr.Err != nil {
-			log.Printf("[ERROR] %s: %v", appErr.Code, appErr.Err)
+		if appErrV1.Err != nil {
+			log.Printf("[ERROR] %s: %v", appErrV1.Code, appErrV1.Err)
 		}
-	} else {
-		// Erreur generique Go (pas une AppError)
-		log.Printf("[ERROR] %v", err)
+	}
+	if errors.As(err, &appErrV2) {
+		statusCode = appErrV2.StatusCode
+		code = appErrV2.Code
+		message = appErrV2.Message
+
+		// Log l'erreur interne si presente (pour le debug)
+		if appErrV2.Err != nil {
+			log.Printf("[ERROR] %s: %v", appErrV2.Code, appErrV2.Err)
+		}
 	}
 
 	c.JSON(statusCode, Response{

@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
 )
@@ -14,10 +15,10 @@ type UploadHandler struct {
 	uploadSrv *services.UploadService
 }
 type InitUploadRequest struct {
-	FileName  string `json:"file_name" binding:"required"`
-	TotalSize uint   `json:"total_size" binding:"required"`
-	MimeType  string `json:"mime_type" binding:"required"`
-	MediaID   string `json:"media_id" binding:"required"`
+	FileName  string    `json:"file_name" binding:"required"`
+	TotalSize uint      `json:"total_size" binding:"required"`
+	MimeType  string    `json:"mime_type" binding:"required"`
+	MediaID   uuid.UUID `json:"media_id" binding:"required"`
 }
 
 func NewUploadHandler(uploadSrv *services.UploadService) *UploadHandler {
@@ -61,10 +62,16 @@ func (h *UploadHandler) UploadChunk(c *gin.Context) {
 }
 
 func (h *UploadHandler) CompleteUpload(c *gin.Context) {
-	result, err := h.uploadSrv.Complete(c.Request.Context(), c.Param("uploadId"))
+	uploadID := c.Param("uploadId")
+	bucketName := c.DefaultQuery("bucket", "task")
+	result, err := h.uploadSrv.Complete(c.Request.Context(), uploadID, bucketName)
 	if err != nil {
 		utils.RespondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"message": "Upload terminé avec succès.",
+		"data":    result,
+	})
 }

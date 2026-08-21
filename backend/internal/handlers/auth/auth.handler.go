@@ -11,6 +11,7 @@ import (
 	"github.com/scom/media-delivery/internal/models"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
+	"github.com/scom/media-delivery/pkg/errors"
 )
 
 type AuthHandler struct {
@@ -45,17 +46,23 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	}
 	log.Println("Register request received for email:", req.Email, "and phone number:", req.PhoneNumber)
 
-
 	ctx := c.Request.Context()
-
+	var email *string
+	var phoneNumber *string
+	if req.PhoneNumber != "" {
+		phoneNumber = &req.PhoneNumber
+	}
+	if req.Email != "" {
+		email = &req.Email
+	}
 	user := &models.User{
-		ID: uuid.New(),
+		ID:          uuid.New(),
 		FullName:    req.FullName,
 		Password:    req.Password,
-		Email:       &req.Email,
-		PhoneNumber: &req.PhoneNumber,
+		Email:       email,
+		PhoneNumber: phoneNumber,
 		Role:        req.Role,
-		Active:    true,
+		Active:      true,
 	}
 
 	newUser, err := h.authSrv.Register(ctx, user)
@@ -67,26 +74,35 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	utils.RespondCreated(c, newUser, "Utilisateur créé avec succès")
 }
 
-
 // RefreshToken renouvelle l'access token
 func (h *AuthHandler) RefreshToken(c *gin.Context) {
-	var req struct {
-		RefreshToken string `json:"refresh_token" binding:"required"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	newToken, err := h.authSrv.RefreshAccessToken(req.RefreshToken)
+	refreshToken, err := c.Cookie("refresh_token")
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		utils.RespondError(c, errors.NewBadRequest("Token invalide où manquant."))
+		return
+	}
+	if refreshToken == "" {
+		utils.RespondError(c, errors.NewBadRequest("Token invalide où manquant."))
 		return
 	}
 
+	newToken, err := h.authSrv.RefreshAccessToken(c.Request.Context(), refreshToken)
+	if err != nil {
+		utils.RespondError(c, err)
+		return
+	}
+
+	c.SetCookie(
+		"access_token",
+		newToken,
+		int(h.cfg.JWT.Expiry.Seconds()),
+		"/",
+		h.cfg.Server.Host,
+		h.cfg.Server.Env == "production",
+		true,
+	)
 	c.JSON(http.StatusOK, gin.H{
-		"access_token": newToken,
-		"token_type":   "Bearer",
+		"success": true,
 	})
 }
 

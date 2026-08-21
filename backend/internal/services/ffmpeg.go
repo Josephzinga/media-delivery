@@ -10,7 +10,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/scom/media-delivery/internal/config"
+	"github.com/scom/media-delivery/pkg/errors"
 )
 
 type FFmpegService struct {
@@ -36,48 +38,68 @@ func NewFFmpegService(cfg config.FFmpegConfig) *FFmpegService {
 }
 
 // GenerateHLS crée une playlist HLS avec plusieurs résolutions
-func (f *FFmpegService) GenerateHLS(ctx context.Context, mediaID, inputPath string) (*TranscodeJob, error) {
-	outputDir := filepath.Join(f.cfg.HLSOutputDir, mediaID)
-	os.MkdirAll(outputDir, 0755)
+func (f *FFmpegService) GenerateHLS(ctx context.Context, mediaID uuid.UUID, inputPath string) (*TranscodeJob, error) {
+	log.Println("Le chemin de l'input du media uploader :", inputPath)
+
+	outputDir := filepath.Join(f.cfg.HLSOutputDir, mediaID.String())
+	err := os.MkdirAll(outputDir, 0755)
+	if err != nil {
+		return nil, errors.NewInternal("Erreur lors de création du dossier", err)
+	}
 
 	job := &TranscodeJob{
-		MediaID:   mediaID,
+		MediaID:   mediaID.String(),
 		InputPath: inputPath,
 		OutputDir: outputDir,
 		Status:    "processing",
 	}
-	transcodeJobs[mediaID] = job
+	transcodeJobs[mediaID.String()] = job
 
 	// Exécuter FFmpeg de manière asynchrone
-	go f.runTranscode(job)
+	err = f.runTranscode(ctx, job)
+	if err != nil {
+		log.Printf("transcode job err: %v", err)
+	}
 
 	return job, nil
 }
 
-func (f *FFmpegService) runTranscode(job *TranscodeJob) {
+func (f *FFmpegService) runTranscode(ctx context.Context, job *TranscodeJob) error {
 	// Commande FFmpeg pour générer HLS multi-bitrate
 	// Adapté pour une connexion Orange Mali (bande passante limitée)
-	cmd := exec.Command("ffmpeg",
+	cmd := exec.CommandContext(ctx,
+		"ffmpeg",
 		"-i", job.InputPath,
 		"-hide_banner", "-y",
-		// 1080p — qualité haute
-		"-vf", "scale=w=1920:h=1080:force_original_aspect_ratio=decrease",
+		"-loglevel", "verbose",
+
+		// Découper la vidéo en 3 flux et les redimensionner
+		"-filter_complex",
+		"[0:v]split=3[v1080][v720][v480];"+
+			"[v1080]scale=w=1920:h=1080:force_original_aspect_ratio=decrease:force_divisible_by=2[v1080out];"+
+			"[v720]scale=w=1280:h=720:force_original_aspect_ratio=decrease:force_divisible_by=2[v720out];"+
+			"[v480]scale=w=854:h=480:force_original_aspect_ratio=decrease:force_divisible_by=2[v480out]",
+
+		// ---------- 1080p ----------
+		"-map", "[v1080out]", "-map", "0:a:0?",
 		"-c:v", "libx264", "-profile:v", "main", "-level:v", "4.0",
 		"-b:v", "4000k", "-maxrate", "4500k", "-bufsize", "8000k",
 		"-c:a", "aac", "-b:a", "192k", "-ar", "48000",
 		"-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod",
 		"-hls_segment_filename", filepath.Join(job.OutputDir, "1080p_%03d.ts"),
 		filepath.Join(job.OutputDir, "1080p.m3u8"),
-		// 720p — qualité standard
-		"-vf", "scale=w=1280:h=720:force_original_aspect_ratio=decrease",
+
+		// ---------- 720p ----------
+		"-map", "[v720out]", "-map", "0:a:0?",
 		"-c:v", "libx264", "-profile:v", "main", "-level:v", "3.1",
 		"-b:v", "2000k", "-maxrate", "2200k", "-bufsize", "4000k",
 		"-c:a", "aac", "-b:a", "128k", "-ar", "48000",
 		"-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod",
 		"-hls_segment_filename", filepath.Join(job.OutputDir, "720p_%03d.ts"),
 		filepath.Join(job.OutputDir, "720p.m3u8"),
-		// 480p — qualité data-saver pour mobile
-		"-vf", "scale=w=854:h=480:force_original_aspect_ratio=decrease",
+
+		// ---------- 480p ----------
+		"-map", "[v480out]", "-map", "0:a:0?",
 		"-c:v", "libx264", "-profile:v", "baseline", "-level:v", "3.0",
 		"-b:v", "800k", "-maxrate", "900k", "-bufsize", "1600k",
 		"-c:a", "aac", "-b:a", "96k", "-ar", "44100",
@@ -85,30 +107,43 @@ func (f *FFmpegService) runTranscode(job *TranscodeJob) {
 		"-hls_segment_filename", filepath.Join(job.OutputDir, "480p_%03d.ts"),
 		filepath.Join(job.OutputDir, "480p.m3u8"),
 	)
-
 	output, err := cmd.CombinedOutput()
 	if err != nil {
+		outputStr := string(output)
 		job.Status = "error"
-		job.Error = fmt.Sprintf("FFmpeg error: %v\nOutput: %s", err, string(output))
-		log.Printf("❌ Transcodage échoué pour %s: %v", job.MediaID, err)
-		return
-	}
+		job.Error = fmt.Sprintf("FFmpeg error: %v\nOutput: %s", err, outputStr)
 
+		log.Printf("❌ Transcodage échoué pour %s: %v\nFFmpeg output:\n%s", job.MediaID, err, outputStr)
+
+		return errors.NewInternal(
+			fmt.Sprintf("❌ Transcodage échoué pour %s: %v\n%s", job.MediaID, err, outputStr),
+			err,
+		)
+	}
 	// Créer la playlist master
 	masterPlaylist := f.generateMasterPlaylist(job.OutputDir)
 	masterPath := filepath.Join(job.OutputDir, "master.m3u8")
-	os.WriteFile(masterPath, []byte(masterPlaylist), 0644)
+	err = os.WriteFile(masterPath, []byte(masterPlaylist), 0644)
+	if err != nil {
+		return errors.NewInternal("Erreur lors de l'écriture du fichier", err)
+	}
 
 	// Générer thumbnail
-	f.generateThumbnail(job.InputPath, filepath.Join(job.OutputDir, "thumbnail.jpg"))
+	err = f.generateThumbnail(job.InputPath, filepath.Join(job.OutputDir, "thumbnail.jpg"))
+	if err != nil {
+		job.Status = "error"
+		job.Error = fmt.Sprintf("Erreur thumbnail: %v", err)
+		return errors.NewInternal("Erreur lors de la géneration du Thumbnail", err)
+	}
 
 	job.Status = "completed"
 	job.Progress = 100
 	log.Printf("✅ Transcodage terminé pour %s", job.MediaID)
+	return nil
 }
 
 func (f *FFmpegService) generateMasterPlaylist(outputDir string) string {
-	return fmt.Sprintf(`#EXTM3U
+	return `#EXTM3U
 #EXT-X-VERSION:3
 
 # 1080p
@@ -122,7 +157,7 @@ func (f *FFmpegService) generateMasterPlaylist(outputDir string) string {
 # 480p
 #EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=854x480
 480p.m3u8
-`)
+`
 }
 
 func (f *FFmpegService) generateThumbnail(inputPath, outputPath string) error {

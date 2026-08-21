@@ -16,15 +16,15 @@ const (
 )
 
 type Profiles struct {
-	ID        uuid.UUID      `json:"id" db:"id"`
-	UserID    uuid.UUID      `json:"user_id" db:"user_id"`
-	FirstName string         `json:"first_name" db:"first_name"`
-	LastName  string         `json:"last_name" db:"last_name"`
-	Address   *string         `json:"address" db:"address"`
-	Bio       *string `json:"bio" db:"bio"`
-	AvatarUrl url.URL        `json:"avatar_url" db:"avatar_url"`
-	CreatedAt time.Time      `json:"created_at" db:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at" db:"updated_at"`
+	ID        uuid.UUID `json:"id" db:"id"`
+	UserID    uuid.UUID `json:"user_id" db:"user_id"`
+	FirstName string    `json:"first_name" db:"first_name"`
+	LastName  string    `json:"last_name" db:"last_name"`
+	Address   *string   `json:"address" db:"address"`
+	Bio       *string   `json:"bio" db:"bio"`
+	AvatarUrl url.URL   `json:"avatar_url" db:"avatar_url"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
 type User struct {

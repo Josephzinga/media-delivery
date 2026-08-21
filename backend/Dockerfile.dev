@@ -1,0 +1,16 @@
+FROM golang:1.26.5-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache git ffmpeg
+
+RUN go install github.com/air-verse/air@latest
+
+# Plus besoin de COPY . . ici — le bind mount s'en charge au runtime.
+# On garde juste le go.mod/go.sum pour profiter du cache Docker sur les dépendances.
+COPY go.mod go.sum ./
+RUN go mod download
+
+EXPOSE 8080
+
+CMD ["air", "-c", "/app/.air.toml"]

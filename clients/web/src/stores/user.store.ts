@@ -1,13 +1,13 @@
-import { api } from "@/lib/api";
+import {api, authService} from "@/lib/api";
 import { Profile, User } from "@/types";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-type UserStore = {
+export type UserStore = {
   user: User | null;
   isLoading: boolean;
   setUser: (user: User) => void;
-  fetUser: () => Promise<User | null>;
+  fetchUser: () => Promise<User | null>;
   isAuthenticated: boolean;
   setIsAuthenticated: (value: boolean) => void;
 };
@@ -20,11 +20,11 @@ export const useUserStore = create<UserStore>()(
       isAuthenticated: false,
 
       setUser: (user) => set({ user }),
-      fetUser: async () => {
+      fetchUser: async () => {
         try {
           set({ isLoading: true });
-          const res = await api.get("/api/me");
-          set({ user: res.data.user, isAuthenticated: true });
+          const user = await authService.getMe();
+          set({ user, isAuthenticated: true });
           return get().user;
         } catch (error) {
           console.error("Erreur du fetch user");

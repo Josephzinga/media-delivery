@@ -14,8 +14,13 @@ export function bucketsQueryOptions() {
   return queryOptions({
     queryKey: mediaTreeKeys.buckets(),
     queryFn: async () => {
-      const res = await api.get<{ data: BucketInfo[] }>("/api/buckets");
-      return res.data?.data;
+      try {
+        const res = await api.get<{ data: BucketInfo[] }>("/api/buckets");
+
+        return res.data?.data;
+      } catch (err) {
+        throw new Error("Erreur lors le récupération des buckets.");
+      }
     },
     staleTime: 60_000,
   });
@@ -26,7 +31,7 @@ export function childrenQueryOptions(bucket: string, prefix: string) {
     queryKey: mediaTreeKeys.children(bucket, prefix),
     queryFn: async () => {
       const { data } = await api.get<ChildNode[]>(
-        `/api/buckets/${bucket}/children`,
+        `/api/buckets/${bucket}/objects`,
         { params: { prefix } },
       );
       return data;
