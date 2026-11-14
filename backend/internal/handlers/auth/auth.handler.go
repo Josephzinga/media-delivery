@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"log"
 	"net/http"
 	"time"
 
@@ -44,7 +43,6 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		utils.RespondError(c, utils.TranslateErrors(err))
 		return
 	}
-	log.Println("Register request received for email:", req.Email, "and phone number:", req.PhoneNumber)
 
 	ctx := c.Request.Context()
 	var email *string

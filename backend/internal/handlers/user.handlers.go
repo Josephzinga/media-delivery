@@ -28,6 +28,11 @@ func NewUserHandler(userSrv *services.UserService) *UserHandler {
 	return &UserHandler{userSrv}
 }
 
+
+func (h *UserHandler) CreateUser(c *gin.Context) {
+	
+} 
+
 func (h *UserHandler) ListClients(c *gin.Context) {
 
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))

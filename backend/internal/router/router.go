@@ -80,7 +80,7 @@ func NewRouter(cfg RouterConfig) *gin.Engine {
 		{
 			raw.GET("/preview", cfg.RawHandler.Preview)
 			raw.GET("/download", cfg.RawHandler.Download)
-			raw.GET("/import", cfg.RawHandler.Import)
+			raw.POST("/import", cfg.RawHandler.Import)
 		}
 
 		api.POST("/projects", cfg.ProjectHandler.Create)

@@ -46,9 +46,10 @@ func main() {
 	utils.SetupValidator()
 
 	redisClient := services.NewRedis(cfg.Redis)
-	minioClient := services.NewMinIO(cfg.MinIO)
+
 	userRepo := repository.NewUserRepository(db.Pool)
 	mediaRepo := repository.NewMediaRepository(db.Pool)
+	minioClient := services.NewMinIO(cfg.MinIO, mediaRepo)
 	projectRepo := repository.NewProjectRepository(db.Pool)
 	verificationCodeRepo := repository.NewVerificationCodeRepository(db.Pool)
 

@@ -94,20 +94,20 @@ func (r *MediaRepository) GetMediaByID(ctx context.Context, id uuid.UUID) (*mode
 
 func (r *MediaRepository) ListMedia(userID uuid.UUID, role string, limit, offset int) ([]*models.Media, error) {
 	var query string
-	var args []interface{}
+	var args []any
 
 	if role == "admin" || role == "staff" {
 		query = `SELECT id, title, description, type, status, size_bytes, mime_type, 
 				 original_url, hls_path, thumbnail, duration_seconds, owner_id, project_id, created_at, updated_at
 				 FROM media ORDER BY created_at DESC LIMIT $1 OFFSET $2`
-		args = []interface{}{limit, offset}
+		args = []any{limit, offset}
 	} else {
 		query = `SELECT id, title, description, type, status, size_bytes, mime_type, 
 				 original_url, hls_path, thumbnail, duration_seconds, owner_id, project_id, created_at, updated_at
 				 FROM media WHERE owner_id = $1 OR project_id IN (
 				 	SELECT id FROM projects WHERE client_id = $1
 				 ) ORDER BY created_at DESC LIMIT $2 OFFSET $3`
-		args = []interface{}{userID, limit, offset}
+		args = []any{userID, limit, offset}
 	}
 
 	rows, err := r.db.Query(context.Background(), query, args...)

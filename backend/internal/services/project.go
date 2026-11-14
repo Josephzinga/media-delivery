@@ -48,12 +48,13 @@ func (s *ProjectService) Create(ctx context.Context, data *CreateProjectReq) (*m
 	return newProject, nil
 }
 
-func (s *ProjectService) GetMany(page, limit int) ([]*models.Project, error) {
-	offset := page * limit
-	projects, err := s.projectRepo.GetProjects(page, offset)
+func (s *ProjectService) GetMany(ctx context.Context, page, limit int, search string) ([]*models.Project, error) {
+	offset := (page - 1) * limit
+	projects, err := s.projectRepo.GetProjects(ctx, limit, offset, search)
 	if err != nil {
-		return nil, err
+		return nil, errors.NewInternal("Erreur lors de la récupération des données.", err)
 	}
+
 	return projects, nil
 
 }

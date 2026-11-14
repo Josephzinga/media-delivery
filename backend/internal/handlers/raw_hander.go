@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/scom/media-delivery/internal/errors"
 	"github.com/scom/media-delivery/internal/services"
 	"github.com/scom/media-delivery/internal/utils"
 )
@@ -36,15 +37,22 @@ func (h *RawHandler) Preview(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "bucket et key requis"})
 		return
 	}
-
 	stat, err := h.minioSrv.StatObject(c.Request.Context(), bucket, key)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Objet introuvable"})
 		return
 	}
-
 	// Déjà indexé en base ?
-	existing, _ := h.mediaSrv.FindByObjectKey(c.Request.Context(), bucket, key)
+	existing, err := h.mediaSrv.FindByObjectKey(c.Request.Context(), bucket, key)
+	if err != nil {
+		utils.RespondError(c, err)
+		return
+	}
+
+	if existing == nil {
+		utils.RespondError(c, errors.NewBadRequest("NOT_FOUND", "Object non trouvé."))
+		return
+	}
 
 	url, err := h.minioSrv.PresignedGet(c.Request.Context(), bucket, key, 15*time.Minute)
 	if err != nil {
@@ -63,6 +71,7 @@ func (h *RawHandler) Preview(c *gin.Context) {
 		"needs_import":  existing == nil,
 		"browser_ready": isBrowserPlayable(stat.ContentType), // false pour HEVC/mkv
 	})
+
 }
 
 func (h *RawHandler) Download(c *gin.Context) {

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"log"
 	"net/http"
 	"strconv"
 
@@ -59,18 +58,6 @@ func (h *MediaHandler) CreateMedia(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, media)
-}
-
-func (h *MediaHandler) GetObject(c *gin.Context) {
-	ctx := c.Request.Context()
-	objectName := c.Param("name")
-	object, err := h.minioSrv.GetObject(ctx, "task", objectName)
-	if err != nil {
-		utils.RespondError(c, err)
-	}
-	log.Printf("Object: %v \n", object)
-
-	c.JSON(http.StatusOK, gin.H{"ok": true, "object": object})
 }
 
 // handlers/admin_tree.go

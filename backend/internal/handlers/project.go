@@ -40,13 +40,15 @@ func (h *ProjectHandler) Create(c *gin.Context) {
 func (h *ProjectHandler) Lists(c *gin.Context) {
 	_, _ = c.Get("userID")
 
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "0"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	search := c.DefaultQuery("search", "")
 
-	projects, err := h.projectSrv.GetMany(page, limit)
+	projects, err := h.projectSrv.GetMany(c.Request.Context(), page, limit, search)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erreur interne du serveur"})
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": projects, "limit": limit, "page": page})

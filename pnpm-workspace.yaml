@@ -1,0 +1,19 @@
+packages:
+  - "apps/web"
+  - "apps/erp"
+  - "apps/api"
+  - "apps/scom-web"
+
+allowBuilds:
+  esbuild: true
+permissions:
+  "@apollo/protobufjs":
+    build: true
+  "@prisma/engines":
+    build: true
+  "@prisma/orm-postgres":
+    skills: false
+  "@swc/core":
+    build: true
+  prisma:
+    build: true

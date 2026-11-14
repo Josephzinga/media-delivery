@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"time"
 
@@ -52,12 +53,13 @@ func (r *ProjectRepository) Create(id uuid.UUID, name, description string, clien
 	return newProject, nil
 }
 
-func (r *ProjectRepository) GetProjects(limit, offset int) ([]*models.Project, error) {
+func (r *ProjectRepository) GetProjects(ctx context.Context, limit, offset int, search string) ([]*models.Project, error) {
 	query := `SELECT id, name, description, client_id, active, created_at
 	          FROM projects 
-	          ORDER BY created_at
-	          OFFSET $1 LIMIT $2`
-	rows, err := r.db.Query(context.Background(), query, offset, limit)
+			  WHERE name LIKE $1
+			  OFFSET $2 LIMIT $3
+	         `
+	rows, err := r.db.Query(ctx, query, fmt.Sprintf("%%%s%%", search), offset, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -80,6 +82,7 @@ func (r *ProjectRepository) GetProjects(limit, offset int) ([]*models.Project, e
 		}
 		projects = append(projects, p)
 	}
+
 	return projects, nil
 
 }

@@ -40,7 +40,7 @@ services:
   # ============================================================
   # MinIO — Stockage objet S3-compatible
   minio:
-    image: minio/minio:latest
+    image: quay.io/minio/aistor/minio:latest
     container_name: media_minio
     command: server /data --console-address ":9001"
 
@@ -52,6 +52,7 @@ services:
     volumes:
       - "/mnt/media/telegram:/data"
       - "/mnt/media/tmp/uploads:/tmp/uploads"
+      - ./minio.license:/minio.license:ro
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -166,6 +167,20 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  erp:
+    image: postgres:17
+    container_name: media_erp
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - media_net
 
   # ============================================================
   # Nginx — Reverse proxy + serveur fichiers HLS statiques

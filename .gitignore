@@ -5,3 +5,9 @@ media-delivery
 clients/authenticated-routes
 clients/start-basic-react-query
 clients/frontend-bucket-tree
+clients/minio-web-ui
+clients/.idea
+backend/.idea
+apps/public
+apps/minio-web-ui
+node_modules

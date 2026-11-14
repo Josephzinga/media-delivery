@@ -1,0 +1,347 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  PROJECT_LEAD
+  EMPLOYEE
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TenderType {
+  TENDER
+  CALL_FOR_APPLICATIONS
+  CALL_FOR_INTEREST
+  NOTICE
+}
+
+enum TenderStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum InboxStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+enum QuoteStatus {
+  NEW
+  CONTACTED
+  CONVERTED
+  REJECTED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  phone        String?   @unique
+  name         String
+  passwordHash String
+  role         Role      @default(EMPLOYEE)
+  isActive     Boolean   @default(true)
+  totpSecret   String?
+  articles     Article[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Media {
+  id                String             @id @default(cuid())
+  key               String             @unique
+  kind              MediaKind
+  mime              String
+  size              Int
+  width             Int?
+  height            Int?
+  alt               String?
+  isPublic          Boolean            @default(true)
+  variants          Json?
+  services          Service[]
+  teamMembers       TeamMember[]
+  articles          Article[]
+  realisations      Realisation[]
+  realisationMedias RealisationMedia[]
+  tenderAttachments TenderAttachment[]
+  documents         Document[]
+  galleryItems      GalleryItem[]
+  quoteAttachments  QuoteAttachment[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model Service {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  title         String
+  tagline       String?
+  summary       String?
+  body          Json?
+  offerings     String[]
+  coverId       String?
+  cover         Media?         @relation(fields: [coverId], references: [id])
+  sortOrder     Int            @default(0)
+  status        PublishStatus  @default(DRAFT)
+  publishAt     DateTime?
+  unpublishAt   DateTime?
+  realisations  Realisation[]
+  quoteRequests QuoteRequest[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+model Page {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  body        Json?
+  status      PublishStatus @default(DRAFT)
+  publishAt   DateTime?
+  unpublishAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  jobTitle  String
+  bio       String?
+  photoId   String?
+  photo     Media?   @relation(fields: [photoId], references: [id])
+  sortOrder Int      @default(0)
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ArticleCategory {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  articles  Article[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Article {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  title       String
+  excerpt     String?
+  body        Json?
+  coverId     String?
+  cover       Media?           @relation(fields: [coverId], references: [id])
+  categoryId  String?
+  category    ArticleCategory? @relation(fields: [categoryId], references: [id])
+  authorId    String?
+  author      User?            @relation(fields: [authorId], references: [id])
+  status      PublishStatus    @default(DRAFT)
+  publishAt   DateTime?
+  unpublishAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([status, publishAt])
+}
+
+model Realisation {
+  id          String             @id @default(cuid())
+  slug        String             @unique
+  title       String
+  clientName  String?
+  serviceId   String?
+  service     Service?           @relation(fields: [serviceId], references: [id])
+  completedOn DateTime?
+  summary     String?
+  body        Json?
+  coverId     String?
+  cover       Media?             @relation(fields: [coverId], references: [id])
+  videoUrl    String?
+  featured    Boolean            @default(false)
+  status      PublishStatus      @default(DRAFT)
+  publishAt   DateTime?
+  unpublishAt DateTime?
+  gallery     RealisationMedia[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishAt])
+  @@index([serviceId])
+}
+
+model RealisationMedia {
+  realisationId String
+  mediaId       String
+  sortOrder     Int         @default(0)
+  realisation   Realisation @relation(fields: [realisationId], references: [id], onDelete: Cascade)
+  media         Media       @relation(fields: [mediaId], references: [id])
+
+  @@id([realisationId, mediaId])
+}
+
+model Tender {
+  id           String             @id @default(cuid())
+  slug         String             @unique
+  title        String
+  type         TenderType
+  issuer       String
+  reference    String?
+  description  Json?
+  conditions   Json?
+  deadline     DateTime?
+  status       TenderStatus       @default(DRAFT)
+  publishAt    DateTime?
+  unpublishAt  DateTime?
+  externalUrl  String?
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
+  viewCount    Int                @default(0)
+  clickCount   Int                @default(0)
+  attachments  TenderAttachment[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([status, deadline])
+  @@index([status, publishAt])
+}
+
+model TenderAttachment {
+  tenderId String
+  mediaId  String
+  label    String?
+  tender   Tender  @relation(fields: [tenderId], references: [id], onDelete: Cascade)
+  media    Media   @relation(fields: [mediaId], references: [id])
+
+  @@id([tenderId, mediaId])
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String
+  category  String?
+  mediaId   String
+  media     Media    @relation(fields: [mediaId], references: [id])
+  isPublic  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Album {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  title     String
+  items     GalleryItem[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model GalleryItem {
+  id        String   @id @default(cuid())
+  albumId   String
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media    @relation(fields: [mediaId], references: [id])
+  caption   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String      @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  status    InboxStatus @default(NEW)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model QuoteRequest {
+  id           String            @id @default(cuid())
+  name         String
+  organization String?
+  email        String
+  phone        String?
+  need         String
+  budget       String?
+  desiredDate  DateTime?
+  serviceId    String?
+  service      Service?          @relation(fields: [serviceId], references: [id])
+  status       QuoteStatus       @default(NEW)
+  attachments  QuoteAttachment[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model QuoteAttachment {
+  quoteId String
+  mediaId String
+  quote   QuoteRequest @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  media   Media        @relation(fields: [mediaId], references: [id])
+
+  @@id([quoteId, mediaId])
+}
+
+model NewsletterSubscriber {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  confirmedAt DateTime?
+  unsubToken  String    @unique @default(cuid())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  diff      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
