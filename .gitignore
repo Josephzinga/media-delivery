@@ -11,3 +11,4 @@ backend/.idea
 apps/public
 apps/minio-web-ui
 node_modules
+*node_modules*
