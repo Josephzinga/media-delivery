@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
 export function NewsletterForm() {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');

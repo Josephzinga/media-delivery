@@ -1,11 +1,13 @@
 packages:
-  - "apps/web"
   - "apps/erp"
   - "apps/api"
   - "apps/scom-web"
+  - "packages/shared"
 
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.73.0
 permissions:
   "@apollo/protobufjs":
     build: true
@@ -14,6 +16,8 @@ permissions:
   "@prisma/orm-postgres":
     skills: false
   "@swc/core":
+    build: true
+  argon2:
     build: true
   prisma:
     build: true

@@ -61,14 +61,14 @@ export default async function TenderDetailPage({ params }: { params: Promise<{ s
         </div>
       )}
 
-      {tender.description && (
+      {Boolean(tender.description) && (
         <section className="mt-8">
           <h2 className="mb-3 font-display text-lg font-extrabold uppercase text-green">Description</h2>
           <RichText body={tender.description} />
         </section>
       )}
 
-      {tender.conditions && (
+      {Boolean(tender.conditions) && (
         <section className="mt-8">
           <h2 className="mb-3 font-display text-lg font-extrabold uppercase text-green">Conditions de participation</h2>
           <RichText body={tender.conditions} />

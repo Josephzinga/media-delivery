@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { PublicService } from '@/lib/types';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 type State = 'idle' | 'sending' | 'sent' | 'error';
 
 const inputClass =
@@ -69,7 +69,7 @@ export function QuoteForm({
         <input name="phone" type="tel" placeholder="Téléphone" aria-label="Téléphone" className={inputClass} />
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        <select name="service" defaultValue={initialService ?? } aria-label="Domaine d'expertise" className={inputClass}>
+        <select name="service" defaultValue={initialService ?? ''} aria-label="Domaine d'expertise" className={inputClass}>
           <option value="">Domaine concerné…</option>
           {services.map((s) => (
             <option key={s.slug} value={s.slug}>{s.title}</option>

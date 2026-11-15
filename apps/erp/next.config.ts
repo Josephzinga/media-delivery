@@ -1,14 +1,28 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
+
+const apiInternalUrl = new URL(process.env.API_INTERNAL_URL ?? 'http://localhost:4000/api');
+const apiBasePath = apiInternalUrl.pathname.replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    return {
+      // `fallback` laisse les futurs Route Handlers Next (/api/*) prioritaires,
+      // y compris les routes dynamiques, avant le relais vers Nest.
+      fallback: [
+        {
+          source: '/api/:path*',
+          destination: `${apiInternalUrl.origin}${apiBasePath}/:path*`,
+        },
+      ],
+    };
+  },
   turbopack: {
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
       },
     },
   },

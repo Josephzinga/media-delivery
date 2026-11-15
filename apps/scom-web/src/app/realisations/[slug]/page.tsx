@@ -67,7 +67,7 @@ export default async function RealisationDetailPage({ params }: { params: Promis
         </div>
       )}
 
-      {realisation.body && (
+      {Boolean(realisation.body) && (
         <div className="mt-8">
           <RichText body={realisation.body} />
         </div>

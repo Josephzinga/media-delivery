@@ -32,7 +32,7 @@ export function RealisationCard({
         </p>
         {realisation.completedOn && (
           <p className="mt-3 text-xs text-muted">
-            Livrée le {realisation.completedOn}
+            Livrée le {formatDateFR(realisation.completedOn)}
           </p>
         )}
       </div>

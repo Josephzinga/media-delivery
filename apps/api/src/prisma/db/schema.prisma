@@ -1,6 +1,9 @@
 generator client {
-  provider = "prisma-client"
-  output   = "./db/generated"
+  provider            = "prisma-client"
+  output              = "./generated"
+  engineType          = "client"
+  importFileExtension = "js"
+  runtime             = "nodejs"
 }
 
 datasource db {
@@ -12,6 +15,10 @@ enum Role {
   MANAGER
   PROJECT_LEAD
   EMPLOYEE
+}
+
+enum AuthProvider {
+  GOOGLE
 }
 
 enum PublishStatus {
@@ -54,17 +61,33 @@ enum QuoteStatus {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  phone        String?   @unique
+  id           String        @id @default(cuid())
+  email        String        @unique
+  phone        String?       @unique
   name         String
-  passwordHash String
-  role         Role      @default(EMPLOYEE)
-  isActive     Boolean   @default(true)
+  passwordHash String?
+  avatarUrl    String?
+  role         Role          @default(EMPLOYEE)
+  isActive     Boolean       @default(true)
   totpSecret   String?
+  accounts     AuthAccount[]
   articles     Article[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  session Session[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model AuthAccount {
+  id                String       @id @default(cuid())
+  userId            String
+  provider          AuthProvider
+  providerAccountId String
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Setting {
@@ -344,4 +367,15 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+model Session {
+  id           String   @id @default(uuid()) @map("sid")
+  userId       String?
+  createdAt    DateTime @default(now())
+  expires      DateTime @map("expire")
+  sessionToken String   @map("sess") @db.Text
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

@@ -1,0 +1,12 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '4000';
+process.env.DATABASE_URL ??= 'postgresql://joseph:joseph123@localhost:5433/postgres?schema=public';
+process.env.REDIS_URL ??= 'redis://localhost:6379';
+process.env.SESSION_SECRET ??= 'test-session-secret-with-at-least-32-characters';
+process.env.SESSION_TTL_MS ??= '43200000';
+process.env.GOOGLE_CLIENT_ID ??= 'test-google-client-id';
+process.env.GOOGLE_CLIENT_SECRET ??= 'test-google-client-secret';
+process.env.GOOGLE_CALLBACK_URL ??= 'http://localhost:3001/api/auth/google/callback';
+process.env.ERP_URL ??= 'http://localhost:3001';
+process.env.ALLOWED_ORIGINS ??= 'http://localhost:3001';
+process.env.TRUST_PROXY ??= 'false';

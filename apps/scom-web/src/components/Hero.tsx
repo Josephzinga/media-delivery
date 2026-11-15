@@ -1,18 +1,20 @@
 import Link from "next/link";
 import type { PublicSettings } from "@/lib/types";
+import Image from "next/image";
 
 export function Hero({ settings: s }: { settings: PublicSettings }) {
   return (
-    <section className="relative overflow-hidden bg-green text-white">
-      <div aria-hidden className="absolute inset-0 opacity-10" />
-      <div
-        aria-hidden
-        className="absolute -right-10 top-0 h-full w-24 rotate-12 bg-yellow/90"
-      />
-      <div
-        aria-hidden
-        className="absolute -right-16 top-0 h-full w-24 rotate-12 bg-red/90"
-      />
+    <section className="relative h-150 overflow-hidden bg-green text-white">
+      <div aria-hidden className="absolute right-0 h-full overflow-hidden">
+        <Image
+          height={300}
+          width={940}
+          alt="african-american-blogger-reviewing-studio-light-camera"
+          src="/images/african-american-blogger-reviewing-studio-light-camera.jpg"
+          className="h-full"
+        />
+      </div>
+
       <div className="relative mx-auto max-w-6xl px-4 py-16 md:py-24">
         <p className="mb-3 text-sm font-bold uppercase tracking-widest text-yellow">
           Agence de communication globale — Bamako

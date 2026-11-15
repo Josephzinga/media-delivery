@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     if (!tag) {
       return NextResponse.json({ message: 'Tag manquant' }, { status: 400 });
     }
-    revalidateTag(tag);
+    revalidateTag(tag, { expire: 0 });
     return NextResponse.json({ revalidated: true, tag });
   } catch {
     return NextResponse.json({ message: 'Requête invalide' }, { status: 400 });

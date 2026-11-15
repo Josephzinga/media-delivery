@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './db/generated/client';
+import { PrismaClient } from './db/generated/client.js';
 
 @Injectable()
 export class PrismaService

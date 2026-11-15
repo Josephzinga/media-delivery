@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Dégradé vert brillant fidèle au "S" du logo -->
+    <linearGradient id="s-green-grad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#00b300" />
+      <stop offset="32%" stop-color="#66ea5c" />
+      <stop offset="55%" stop-color="#02a800" />
+      <stop offset="78%" stop-color="#58e04e" />
+      <stop offset="100%" stop-color="#019900" />
+    </linearGradient>
+
+    <!-- Dégradé rouge orangé pour ".com" -->
+    <linearGradient id="com-red-grad" x1="0%" y1="0%" x2="100%" y2="85%">
+      <stop offset="0%" stop-color="#d92b0c" />
+      <stop offset="48%" stop-color="#ff5e3a" />
+      <stop offset="100%" stop-color="#b81d06" />
+    </linearGradient>
+
+    <!-- Dégradé jaune doré pour le point -->
+    <radialGradient id="dot-yellow-grad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fff04d" />
+      <stop offset="70%" stop-color="#f2c900" />
+      <stop offset="100%" stop-color="#d4a300" />
+    </radialGradient>
+
+    <!-- Masque pour les deux entailles obliques au centre du S -->
+    <mask id="s-cutout">
+      <rect width="512" height="512" fill="white" />
+      <polygon points="196,248 214,225 222,225 204,248" fill="black" />
+      <polygon points="212,248 230,225 238,225 220,248" fill="black" />
+    </mask>
+  </defs>
+
+  <!-- Fond circulaire blanc avec bordure verte -->
+  <circle cx="256" cy="256" r="244" fill="#ffffff" stroke="#01af00" stroke-width="14" />
+
+  <!-- Lettre S stylisée avec encoches diagonales -->
+  <g mask="url(#s-cutout)">
+    <path d="M 332 108
+         C 312 106, 286 105, 250 105
+         C 182 105, 150 132, 150 172
+         C 150 214, 185 232, 254 248
+         C 324 264, 354 282, 354 322
+         C 354 360, 314 382, 248 382
+         C 184 382, 146 356, 146 306
+         C 146 286, 152 268, 160 256
+         L 144 252
+         C 130 270, 122 292, 122 316
+         C 122 374, 174 402, 250 402
+         C 332 402, 376 372, 376 322
+         C 376 272, 340 248, 264 231
+         C 198 216, 172 200, 172 169
+         C 172 138, 200 120, 252 120
+         C 286 120, 312 124, 336 134
+         L 348 144
+         Z" fill="url(#s-green-grad)" />
+  </g>
+
+  <!-- Point jaune avant "com" -->
+  <circle cx="175" cy="322" r="10.5" fill="url(#dot-yellow-grad)" />
+
+  <!-- Texte ".com" -->
+  <text x="191" y="331" font-family="&#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif" font-weight="700" font-size="63" letter-spacing="-1.5" fill="url(#com-red-grad)">com</text>
+</svg>

@@ -4,7 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "pnpm build:shared && pnpm build:api && pnpm build:erp && pnpm build:web",
+    "build:shared": "pnpm --filter @scom/shared build",
+    "build:api": "pnpm --filter @escom/api build",
+    "build:erp": "pnpm --filter @scom/erp build",
+    "build:web": "pnpm --filter @scom/web build",
+    "test": "pnpm --filter @escom/api test && pnpm --filter @escom/api test:e2e"
   },
   "keywords": [],
   "author": "",
@@ -19,7 +24,12 @@
   "packageManager": "pnpm@12.18.0",
   "type": "module",
   "devDependencies": {
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.3",
+    "ts-loader": "^9.6.2",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.12"
   },
   "dependencies": {
     "dotenv": "^18.0.10"

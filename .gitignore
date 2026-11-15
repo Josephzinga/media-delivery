@@ -1,5 +1,7 @@
 .env
 .env.example
+!apps/api/.env.example
+!apps/erp/.env.example
 media-delivery
 *meida-delivery*
 clients/authenticated-routes
@@ -11,4 +13,4 @@ backend/.idea
 apps/public
 apps/minio-web-ui
 node_modules
-*node_modules*
+packages/shared/dist
