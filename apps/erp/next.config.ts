@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
       // y compris les routes dynamiques, avant le relais vers Nest.
       fallback: [
         {
+          source: '/media/:path*',
+          destination: `${apiInternalUrl.origin}${apiBasePath}/media/:path*`,
+        },
+        {
           source: '/api/:path*',
           destination: `${apiInternalUrl.origin}${apiBasePath}/:path*`,
         },

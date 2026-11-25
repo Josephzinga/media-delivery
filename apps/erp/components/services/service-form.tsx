@@ -1,28 +1,38 @@
-'use client';
+"use client";
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Save } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlertIcon, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { isAxiosError } from "axios";
 import {
-  serviceEditorSchema,
+  ServiceEditorSchema,
   type CmsService,
-} from '@scom/shared';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+  type PublicMedia,
+} from "@scom/shared";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Button } from "@/components/ui/button";
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/axios";
+import { toast } from "@/components/ui/toast";
+import { ServiceCoverUpload } from "./service-cover-upload";
+import { ServiceOfferingsInput } from "./service-offerings-input";
+import { ServiceStatusSelect } from "./service-status";
 
 interface ServiceFormProps {
   service: CmsService | null;
@@ -30,324 +40,288 @@ interface ServiceFormProps {
   onSaved: () => void;
 }
 
-const offeringsSchema = z.array(z.string().min(1).max(200)).max(30);
-
-function parseOfferings(value: string): string[] {
-  return value
-    .split('\n')
-    .map((offering) => offering.trim())
-    .filter(Boolean);
-}
-
-const serviceEditorFormSchema = serviceEditorSchema.extend({
-  offerings: z.string().superRefine((value, context) => {
-    const result = offeringsSchema.safeParse(parseOfferings(value));
-    if (result.success) return;
-
-    for (const issue of result.error.issues) {
-      context.addIssue({
-        code: 'custom',
-        message: issue.message,
-      });
-    }
-  }),
-});
-
-type ServiceEditorFormValues = z.infer<typeof serviceEditorFormSchema>;
-
-function toLocalDateTime(value: string | null | undefined): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 16);
-}
-
 function getErrorMessage(payload: unknown): string {
-  if (typeof payload !== 'object' || payload === null) {
-    return 'La sauvegarde du service a échoué.';
+  if (typeof payload !== "object" || payload === null) {
+    return "La sauvegarde du service a échoué.";
   }
 
-  const message = 'message' in payload ? payload.message : undefined;
-  if (Array.isArray(message)) return message.join(' ');
-  if (typeof message === 'string') return message;
-  return 'La sauvegarde du service a échoué.';
+  const message = "message" in payload ? payload.message : undefined;
+  if (Array.isArray(message)) return message.join(" ");
+  if (typeof message === "string") return message;
+  return "La sauvegarde du service a échoué.";
 }
 
 export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const form = useForm<ServiceEditorFormValues>({
-    resolver: zodResolver(serviceEditorFormSchema),
-    mode: 'onBlur',
+  const [cover, setCover] = useState<PublicMedia | null>(service?.cover ?? null);
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<ServiceEditorSchema>({
+    resolver: zodResolver(ServiceEditorSchema),
+    mode: "onBlur",
     defaultValues: {
-      title: service?.title ?? '',
+      title: service?.title ?? "",
       slug: service?.slug,
-      tagline: service?.tagline ?? '',
-      summary: service?.summary ?? '',
-      offerings: service?.offerings.join('\n') ?? '',
+      tagline: service?.tagline ?? "",
+      summary: service?.summary ?? "",
+      offerings: service?.offerings ?? [],
+      coverId: service?.coverId ?? null,
       sortOrder: service?.sortOrder ?? 0,
-      status: service?.status ?? 'DRAFT',
+      status: service?.status ?? "DRAFT",
       publishAt: service?.publishAt ?? null,
       unpublishAt: service?.unpublishAt ?? null,
     },
   });
-  async function onSubmit(values: ServiceEditorFormValues) {
-    const endpoint = service ? `/api/cms/services/${service.id}` : '/api/cms/services';
+
+  async function onSubmit(values: ServiceEditorSchema) {
+    const endpoint = service
+      ? `/api/cms/services/${service.id}`
+      : "/api/cms/services";
     setSubmitError(null);
 
     try {
-      const response = await fetch(endpoint, {
-        method: service ? 'PUT' : 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          ...values,
-          offerings: parseOfferings(values.offerings),
-        }),
-      });
+      const request = service
+        ? api.put(endpoint, values)
+        : api.post(endpoint, values);
 
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        setSubmitError(getErrorMessage(payload));
-        return;
-      }
+      await toast.promise(request, {
+        loading: service ? "Mise à jour en cours…" : "Création en cours…",
+        success: service ? "Service mis à jour" : "Service créé",
+        error: (error) =>
+          getErrorMessage(
+            isAxiosError(error) ? error.response?.data : error,
+          ),
+      });
 
       onSaved();
       router.refresh();
     } catch (error) {
       setSubmitError(
-        error instanceof Error
-          ? error.message
-          : 'La sauvegarde du service a échoué.',
+        getErrorMessage(isAxiosError(error) ? error.response?.data : error),
       );
     }
+  }
+
+  function handleCoverChange(media: PublicMedia | null) {
+    setCover(media);
+    setValue("coverId", media?.id ?? null, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{service ? 'Modifier le service' : 'Nouveau service'}</CardTitle>
+        <CardTitle>
+          {service ? "Modifier le service" : "Nouveau service"}
+        </CardTitle>
         <CardDescription>
-          Les champs marqués d’un astérisque sont obligatoires. La publication devient visible
-          immédiatement sur le site public.
+          Les champs marqués d’un astérisque sont obligatoires. La publication
+          devient visible immédiatement sur le site public.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
-          <form
-            className="space-y-5"
-            onSubmit={form.handleSubmit(onSubmit)}
-            noValidate
-          >
-            {submitError ? (
-              <p
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-              >
-                {submitError}
-              </p>
-            ) : null}
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+        >
+          {submitError ? (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>Enregistrement impossible</AlertTitle>
+              <AlertDescription>{submitError}</AlertDescription>
+            </Alert>
+          ) : null}
 
-            <div className="grid gap-5 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Titre *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Communication institutionnelle" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <div className="grid gap-5 md:grid-cols-2">
+            <Field data-invalid={Boolean(errors.title)}>
+              <FieldLabel htmlFor="service-title">Titre *</FieldLabel>
+              <Input
+                id="service-title"
+                placeholder="Communication institutionnelle"
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={
+                  errors.title ? "service-title-error" : undefined
+                }
+                {...register("title")}
               />
+              <FieldError id="service-title-error" errors={[errors.title]} />
+            </Field>
 
-              <FormField
-                control={form.control}
+            <Field data-invalid={Boolean(errors.slug)}>
+              <FieldLabel htmlFor="service-slug">Slug</FieldLabel>
+              <Controller
                 name="slug"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Slug</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="communication-institutionnelle"
-                        {...field}
-                        value={field.value ?? ''}
-                        onChange={(event) =>
-                          field.onChange(event.target.value || undefined)
-                        }
-                      />
-                    </FormControl>
-                    <FormDescription>Généré automatiquement si laissé vide.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Input
+                    id="service-slug"
+                    placeholder="communication-institutionnelle"
+                    value={field.value ?? ""}
+                    onChange={(event) =>
+                      field.onChange(event.target.value || undefined)
+                    }
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? "service-slug-error service-slug-description"
+                        : "service-slug-description"
+                    }
+                  />
                 )}
               />
-            </div>
+              <FieldDescription id="service-slug-description">
+                Généré automatiquement si laissé vide.
+              </FieldDescription>
+              <FieldError id="service-slug-error" errors={[errors.slug]} />
+            </Field>
+          </div>
 
-            <FormField
-              control={form.control}
-              name="tagline"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Accroche</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Une phrase courte et impactante" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+          <Field data-invalid={Boolean(errors.tagline)}>
+            <FieldLabel htmlFor="service-tagline">Accroche</FieldLabel>
+            <Input
+              id="service-tagline"
+              placeholder="Une phrase courte et impactante"
+              aria-invalid={Boolean(errors.tagline)}
+              aria-describedby={
+                errors.tagline ? "service-tagline-error" : undefined
+              }
+              {...register("tagline")}
+            />
+            <FieldError id="service-tagline-error" errors={[errors.tagline]} />
+          </Field>
+
+          <Field data-invalid={Boolean(errors.summary)}>
+            <FieldLabel htmlFor="service-summary">Résumé</FieldLabel>
+            <Textarea
+              id="service-summary"
+              rows={4}
+              placeholder="Décrivez l’offre en quelques lignes."
+              aria-invalid={Boolean(errors.summary)}
+              aria-describedby={
+                errors.summary ? "service-summary-error" : undefined
+              }
+              {...register("summary")}
+            />
+            <FieldError id="service-summary-error" errors={[errors.summary]} />
+          </Field>
+
+          <Field>
+            <FieldLabel>Image de couverture</FieldLabel>
+            <ServiceCoverUpload
+              value={cover}
+              onChange={handleCoverChange}
+              disabled={isSubmitting}
+            />
+            <FieldDescription>
+              Cette image illustre le service sur le site public.
+            </FieldDescription>
+          </Field>
+
+          <Controller
+            name="offerings"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="service-offerings">
+                  Prestations
+                </FieldLabel>
+                <ServiceOfferingsInput
+                  id="service-offerings"
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={fieldState.invalid}
+                  describedBy={
+                    fieldState.invalid
+                      ? "service-offerings-description service-offerings-error"
+                      : "service-offerings-description"
+                  }
+                  disabled={isSubmitting}
+                />
+                <FieldDescription id="service-offerings-description">
+                  Ajoutez les prestations une par une, maximum 30 entrées.
+                </FieldDescription>
+                <FieldError
+                  id="service-offerings-error"
+                  errors={[fieldState.error]}
+                />
+              </Field>
+            )}
+          />
+
+          <div className="grid gap-5 md:grid-cols-3">
+            <Controller
+              name="status"
+              control={control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="service-status">Statut *</FieldLabel>
+                  <ServiceStatusSelect
+                    id="service-status"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    invalid={fieldState.invalid}
+                    describedBy={
+                      fieldState.invalid ? "service-status-error" : undefined
+                    }
+                    disabled={isSubmitting}
+                  />
+                  <FieldError
+                    id="service-status-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="summary"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Résumé</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={4}
-                      placeholder="Décrivez l’offre en quelques lignes."
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+            <Controller
+              name="sortOrder"
+              control={control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="service-sort-order">
+                    Ordre d’affichage *
+                  </FieldLabel>
+                  <Input
+                    id="service-sort-order"
+                    type="number"
+                    min={0}
+                    max={10_000}
+                    value={field.value ?? 0}
+                    onChange={(event) =>
+                      field.onChange(Number(event.target.value))
+                    }
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? "service-sort-order-error" : undefined
+                    }
+                  />
+                  <FieldError
+                    id="service-sort-order-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
               )}
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="offerings"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Prestations</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={5}
-                      placeholder={'Identité visuelle\nStratégie de communication'}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Une prestation par ligne, maximum 30 entrées.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid gap-5 md:grid-cols-3">
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Statut *</FormLabel>
-                    <FormControl>
-                      <select
-                        {...field}
-                        className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 outline-none transition focus:border-green focus:ring-2 focus:ring-green/20"
-                      >
-                        <option value="DRAFT">Brouillon</option>
-                        <option value="PUBLISHED">Publié</option>
-                        <option value="ARCHIVED">Archivé</option>
-                      </select>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="sortOrder"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Ordre d’affichage *</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={10_000}
-                        {...field}
-                        value={field.value ?? 0}
-                        onChange={(event) =>
-                          field.onChange(Number(event.target.value))
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="publishAt"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Publication le</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="datetime-local"
-                        {...field}
-                        value={toLocalDateTime(field.value)}
-                        onChange={(event) =>
-                          field.onChange(
-                            event.target.value
-                              ? new Date(event.target.value).toISOString()
-                              : null,
-                          )
-                        }
-                      />
-                    </FormControl>
-                    <FormDescription>Immédiate si vide et publié.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="unpublishAt"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Dépublication le</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="datetime-local"
-                      {...field}
-                      value={toLocalDateTime(field.value)}
-                      onChange={(event) =>
-                        field.onChange(
-                          event.target.value
-                            ? new Date(event.target.value).toISOString()
-                            : null,
-                        )
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end gap-3 border-t border-neutral-200 pt-5">
-              <Button type="button" variant="outline" onClick={onCancel}>
-                Annuler
-              </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
-                <Save />
-                {form.formState.isSubmitting ? 'Enregistrement…' : 'Enregistrer'}
-              </Button>
-            </div>
-          </form>
-        </Form>
+          <div className="flex justify-end gap-3 border-t border-border pt-5">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Annuler
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              <Save />
+              {isSubmitting ? "Enregistrement…" : "Enregistrer"}
+            </Button>
+          </div>
+        </form>
       </CardContent>
     </Card>
   );

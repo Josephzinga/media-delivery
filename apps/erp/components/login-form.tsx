@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldSeparator,
@@ -23,6 +24,10 @@ import { useForm } from "react-hook-form";
 import { LoginSchema } from "@scom/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { api } from "@/lib/axios";
+import { toast } from "./ui/toast";
+import { useMutation } from "@tanstack/react-query";
+import { redirect } from "next/navigation";
+import { useUserStore } from "@/store/user-store";
 
 export function LoginForm({
   className,
@@ -36,12 +41,22 @@ export function LoginForm({
     resolver: zodResolver(LoginSchema),
     mode: "onChange",
   });
-
+  const { setUser } = useUserStore();
   const onSubmit = async (data: LoginSchema) => {
-    const res = await api.post("/auth/login", data);
+    const promise = api.post("/auth/login", data);
 
-    if (res.data) {
-      console.log(res.data);
+    await toast.promise(promise, {
+      loading: "Connexion en cours...",
+      success: (res) => {
+        return res.data?.message;
+      },
+      error: () => {
+        return "Erreur lors de la connxion.";
+      },
+    });
+
+    if ((await promise).data.user) {
+      redirect("/dashboard");
     }
   };
   return (
@@ -83,6 +98,9 @@ export function LoginForm({
                   placeholder="m@example.com"
                   required
                   {...register("identifier")}
+                />
+                <FieldError
+                  errors={[{ message: errors.identifier?.message }]}
                 />
               </Field>
               <Field>

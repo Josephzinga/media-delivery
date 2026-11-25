@@ -1,19 +1,11 @@
-import 'server-only';
-
-import { cmsServiceListSchema, type CmsService } from '@scom/shared';
-import { apiFetch } from './api';
+import { cmsServiceListSchema, type CmsService } from "@scom/shared";
+import { api } from "./axios";
 
 export async function getCmsServices(): Promise<CmsService[]> {
-  const response = await apiFetch('/cms/services');
+  const response = await api.get("/cms/services");
   if (response.status === 401) return [];
-  if (!response.ok) {
-    throw new Error('Impossible de charger les services depuis l’API.');
+  if (!response.data) {
+    throw new Error("Impossible de charger les services depuis l’API.");
   }
-
-  const parsed = cmsServiceListSchema.safeParse(await response.json());
-  if (!parsed.success) {
-    throw new Error('Réponse CMS invalide pour la liste des services.');
-  }
-
-  return parsed.data;
+  return response.data;
 }
