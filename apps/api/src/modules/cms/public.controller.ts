@@ -1,10 +1,9 @@
+import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import {
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-} from '@nestjs/common';
-import { slugSchema, type PublicService, type PublicSettings } from '@scom/shared';
+  slugSchema,
+  type PublicService,
+  type PublicSettings,
+} from '@scom/shared';
 import { CmsService } from './cms.service.js';
 
 @Controller('public')
@@ -17,8 +16,11 @@ export class PublicController {
   }
 
   @Get('services')
-  listServices(): Promise<PublicService[]> {
-    return this.cmsService.listPublicServices();
+  async listServices(): Promise<PublicService[]> {
+    const srv = await this.cmsService.listPublicServices();
+    console.log('SErvices: ', srv);
+
+    return srv;
   }
 
   @Get('services/:slug')

@@ -17,7 +17,7 @@ import {
   type CmsService as CmsServiceDto,
   type PublicService,
   type PublicSettings,
-  type ServiceFormValues,
+  type ServiceFormSchema,
 } from '@scom/shared';
 import { Prisma } from '../../prisma/db/generated/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -66,6 +66,7 @@ export class CmsService {
     const setting = await this.prisma.setting.findUnique({
       where: { key: PUBLIC_SETTINGS_KEY },
     });
+    console.log('setting', setting);
 
     if (!setting?.isPublic) return DEFAULT_PUBLIC_SETTINGS;
 
@@ -73,7 +74,9 @@ export class CmsService {
     return parsed.success ? parsed.data : DEFAULT_PUBLIC_SETTINGS;
   }
 
-  async updatePublicSettings(settings: PublicSettings): Promise<PublicSettings> {
+  async updatePublicSettings(
+    settings: PublicSettings,
+  ): Promise<PublicSettings> {
     const validated = publicSettingsSchema.parse(settings);
 
     await this.prisma.setting.upsert({
@@ -106,7 +109,6 @@ export class CmsService {
       include: { cover: true },
       orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
     });
-
     return services.map((service) => this.toPublicService(service));
   }
 
@@ -132,7 +134,7 @@ export class CmsService {
       include: { cover: true },
       orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
     });
-
+    console.log('Services: ', services);
     return services.map((service) => this.toCmsService(service));
   }
 
@@ -146,8 +148,10 @@ export class CmsService {
     return this.toCmsService(service);
   }
 
-  async createService(input: ServiceFormValues): Promise<CmsServiceDto> {
-    const slug = input.slug?.trim() || (await this.findAvailableSlug(this.slugify(input.title)));
+  async createService(input: ServiceFormSchema): Promise<CmsServiceDto> {
+    const slug =
+      input.slug?.trim() ||
+      (await this.findAvailableSlug(this.slugify(input.title)));
 
     try {
       const service = await this.prisma.service.create({
@@ -164,7 +168,10 @@ export class CmsService {
     }
   }
 
-  async updateService(id: string, input: ServiceFormValues): Promise<CmsServiceDto> {
+  async updateService(
+    id: string,
+    input: ServiceFormSchema,
+  ): Promise<CmsServiceDto> {
     const existing = await this.prisma.service.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Service introuvable.');
 
@@ -201,7 +208,7 @@ export class CmsService {
     }
   }
 
-  private toServiceData(input: ServiceFormValues) {
+  private toServiceData(input: ServiceFormSchema) {
     const publishAt = input.publishAt ? new Date(input.publishAt) : null;
 
     return {
@@ -215,8 +222,7 @@ export class CmsService {
             ? (input.body as Prisma.InputJsonValue)
             : Prisma.DbNull,
       offerings: input.offerings.map((offering) => offering.trim()),
-      coverId:
-        input.coverId === undefined ? undefined : input.coverId,
+      coverId: input.coverId === undefined ? undefined : input.coverId,
       sortOrder: input.sortOrder,
       status: input.status,
       publishAt:
@@ -300,7 +306,9 @@ export class CmsService {
     let candidate = normalizedBase;
     let suffix = 2;
 
-    while (await this.prisma.service.findUnique({ where: { slug: candidate } })) {
+    while (
+      await this.prisma.service.findUnique({ where: { slug: candidate } })
+    ) {
       candidate = `${normalizedBase}-${suffix}`;
       suffix += 1;
     }
@@ -314,7 +322,10 @@ export class CmsService {
   }
 
   private toHttpException(error: unknown): Error {
-    if (error instanceof BadRequestException || error instanceof ConflictException) {
+    if (
+      error instanceof BadRequestException ||
+      error instanceof ConflictException
+    ) {
       return error;
     }
 
@@ -323,10 +334,14 @@ export class CmsService {
     }
 
     if (this.hasPrismaCode(error, 'P2003')) {
-      return new BadRequestException('Le média de couverture sélectionné est invalide.');
+      return new BadRequestException(
+        'Le média de couverture sélectionné est invalide.',
+      );
     }
 
-    return error instanceof Error ? error : new Error('Échec de l’opération CMS.');
+    return error instanceof Error
+      ? error
+      : new Error('Échec de l’opération CMS.');
   }
 
   private hasPrismaCode(

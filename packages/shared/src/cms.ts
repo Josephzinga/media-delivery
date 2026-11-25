@@ -84,7 +84,7 @@ export const slugSchema = z
  * Contrat du formulaire Service. Il est volontairement partagé entre le
  * formulaire ERP et la validation API afin d'éviter deux définitions divergentes.
  */
-const serviceFieldsSchema = z.object({
+const ServiceFieldsSchema = z.object({
   title: z.string().trim().min(1).max(160),
   slug: slugSchema.optional(),
   tagline: z.string().trim().max(200).optional(),
@@ -117,19 +117,16 @@ function validateServiceDates(
   }
 }
 
-export const serviceFormSchema =
-  serviceFieldsSchema.superRefine(validateServiceDates);
-export type ServiceFormValues = z.infer<typeof serviceFormSchema>;
+export const ServiceFormSchema =
+  ServiceFieldsSchema.superRefine(validateServiceDates);
+export type ServiceFormSchema = z.infer<typeof ServiceFormSchema>;
 
-/** Variante du contrat Service pour les formulaires qui n’édifient pas le média. */
-export const serviceEditorSchema = serviceFieldsSchema
-  .omit({
-    body: true,
-    coverId: true,
-  })
-  .superRefine(validateServiceDates);
+/** Variante du contrat Service pour le formulaire ERP (média de couverture inclus). */
+export const ServiceEditorSchema = ServiceFieldsSchema.omit({
+  body: true,
+}).superRefine(validateServiceDates);
 
-export type ServiceEditorValues = z.infer<typeof serviceEditorSchema>;
+export type ServiceEditorSchema = z.infer<typeof ServiceEditorSchema>;
 
 export const publicServiceSchema = z.object({
   id: z.string().min(1),

@@ -57,7 +57,7 @@ enum QuoteStatus {
   NEW
   CONTACTED
   CONVERTED
-  REJECTED
+  REJECTED 
 }
 
 model User {

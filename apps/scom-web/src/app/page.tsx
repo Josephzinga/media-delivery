@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
+import { api, apiGet } from "@/lib/api";
 import type {
   PublicArticle,
   PublicRealisation,
@@ -15,11 +15,12 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SectionHeading } from "@/components/SectionHeading";
 import { EmptyState } from "@/components/EmptyState";
 import { Hero } from "@/components/Hero";
+import CtaSection from "@/components/CtaSection";
 
 export default async function HomePage() {
   const [settings, services, realisations, tenders, articles] =
     await Promise.all([
-      apiGet<PublicSettings>("/public/settings", ["settings"], 3600),
+      apiGet<PublicSettings>("/public/settings"),
       apiGet<PublicService[]>("/public/services", ["services"]),
       apiGet<PublicRealisation[]>(
         "/public/realisations?featured=true&limit=3",
@@ -28,6 +29,7 @@ export default async function HomePage() {
       apiGet<PublicTender[]>("/public/tenders?open=true&limit=3", ["tenders"]),
       apiGet<PublicArticle[]>("/public/articles?limit=3", ["articles"]),
     ]);
+
   const s = settings ?? DEFAULT_SETTINGS;
 
   return (
@@ -43,7 +45,7 @@ export default async function HomePage() {
           href="/services"
         />
         {services && services.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
             {services.map((service, i) => (
               <ServiceCard key={service.id} service={service} index={i} />
             ))}
@@ -118,32 +120,10 @@ export default async function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="bg-yellow">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 text-center md:flex-row md:text-left">
-          <div>
-            <h2 className="font-display text-2xl font-black uppercase">
-              Un projet ? Parlons-en.
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink/80">
-              Devis gratuit — réponse rapide par téléphone, WhatsApp ou email.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              href="/devis"
-              className="rounded bg-ink px-6 py-3 font-bold uppercase text-white"
-            >
-              Demander un devis
-            </Link>
-            <Link
-              href="/contact"
-              className="rounded border-2 border-ink px-6 py-3 font-bold uppercase text-ink"
-            >
-              Nous contacter
-            </Link>
-          </div>
-        </div>
-      </section>
+      <CtaSection
+        title="Un projet ? Parlons-en."
+        description="Devis gratuit — réponse rapide par téléphone, WhatsApp ou email."
+      />
     </>
   );
 }

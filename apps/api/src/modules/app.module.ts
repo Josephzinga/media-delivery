@@ -10,6 +10,8 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CmsModule } from './cms/cms.module.js';
 import { UserModule } from './user/user.module.js';
+import { MinioModule } from './minio/minio.module.js';
+import { MediaModule } from './media/media.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -21,6 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       validate: validateEnvironment,
     }),
     AppCacheModule,
+    MinioModule,
     UserModule,
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
@@ -30,6 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     AuthModule,
     CmsModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,30 +1,43 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   AudioWaveform,
   BookOpen,
   Bot,
+  Building2,
   Command,
   Frame,
   GalleryVerticalEnd,
+  Globe,
+  LayoutDashboard,
   Map,
   PieChart,
+  ReceiptText,
   Settings2,
   SquareTerminal,
-} from "lucide-react"
+  Users,
+  UsersRoundCollaboration,
+  Workflow,
+} from "lucide-react";
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
-import { NavUser } from "@/components/nav-user"
-import { TeamSwitcher } from "@/components/team-switcher"
+import { NavMain } from "@/components/nav-main";
+import { NavProjects } from "@/components/nav-projects";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
+import { AuthUser } from "@scom/shared";
+import Link from "next/link";
+import Image from "next/image";
+import { NavPublic } from "./nav-main-collapse";
 
 // This is sample data.
 const data = {
@@ -33,88 +46,37 @@ const data = {
     email: "m@example.com",
     avatar: "/avatars/shadcn.jpg",
   },
-  teams: [
-    {
-      name: "Acme Inc",
-      logo: GalleryVerticalEnd,
-      plan: "Enterprise",
-    },
-    {
-      name: "Acme Corp.",
-      logo: AudioWaveform,
-      plan: "Startup",
-    },
-    {
-      name: "Evil Corp.",
-      logo: Command,
-      plan: "Free",
-    },
-  ],
   navMain: [
     {
-      title: "Playground",
-      url: "#",
-      icon: SquareTerminal,
+      title: "Tableau de bord",
+      url: "/dashboard",
+      icon: LayoutDashboard,
       isActive: true,
-      items: [
-        {
-          title: "History",
-          url: "#",
-        },
-        {
-          title: "Starred",
-          url: "#",
-        },
-        {
-          title: "Settings",
-          url: "#",
-        },
-      ],
     },
     {
-      title: "Models",
+      title: "Personnels",
       url: "#",
-      icon: Bot,
-      items: [
-        {
-          title: "Genesis",
-          url: "#",
-        },
-        {
-          title: "Explorer",
-          url: "#",
-        },
-        {
-          title: "Quantum",
-          url: "#",
-        },
-      ],
+      icon: Users,
     },
     {
-      title: "Documentation",
+      title: "Equipes",
       url: "#",
-      icon: BookOpen,
-      items: [
-        {
-          title: "Introduction",
-          url: "#",
-        },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
-        },
-        {
-          title: "Changelog",
-          url: "#",
-        },
-      ],
+      icon: Building2,
     },
     {
-      title: "Settings",
+      title: "Clients",
+      url: "#",
+      icon: UsersRoundCollaboration,
+    },
+
+    {
+      title: "Factures",
+      url: "#",
+      icon: ReceiptText,
+    },
+
+    {
+      title: "Paramètres",
       url: "#",
       icon: Settings2,
       items: [
@@ -137,6 +99,21 @@ const data = {
       ],
     },
   ],
+  public: {
+    title: "Site public",
+    url: "#",
+    icon: Globe,
+    items: [
+      {
+        title: "Services",
+        url: "/dashboard/services",
+        icon: Workflow,
+      },
+      {
+        title: "Pages",
+      },
+    ],
+  },
   projects: [
     {
       name: "Design Engineering",
@@ -154,22 +131,38 @@ const data = {
       icon: Map,
     },
   ],
-}
+};
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  user,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { user: AuthUser }) {
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
+      <SidebarHeader className="">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="data-[slot=sidebar-menu-button]:p-1! h-15 px-4"
+              render={
+                <Link href="#" className="px-4">
+                  <Image src="/logo.svg" alt="logo" width={40} height={40} />
+                  <span className="text-base font-semibold">SCOM</span>
+                </Link>
+              }
+            ></SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
+        <NavPublic items={data.public} />
         <NavProjects projects={data.projects} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

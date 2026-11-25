@@ -1,0 +1,57 @@
+import {
+  Controller,
+  Get,
+  Param,
+  Post,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { PublicMedia } from '@scom/shared';
+import type { Response } from 'express';
+import multer from 'multer';
+import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
+import { MAX_IMAGE_SIZE } from './media.constants.js';
+import { MediaService } from './media.service.js';
+
+@Controller('cms/media')
+@UseGuards(SessionAuthGuard)
+export class MediaController {
+  constructor(private readonly mediaService: MediaService) {}
+
+  @Post()
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.memoryStorage(),
+      limits: { fileSize: MAX_IMAGE_SIZE, files: 1 },
+    }),
+  )
+  uploadImage(
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<PublicMedia> {
+    return this.mediaService.uploadImage(file);
+  }
+}
+
+@Controller('media')
+export class PublicMediaController {
+  constructor(private readonly mediaService: MediaService) {}
+
+  @Get(':key')
+  async getMedia(
+    @Param('key') key: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const { stream, stat } = await this.mediaService.getObject(key);
+    const contentType = stat.metaData['content-type'] ?? 'application/octet-stream';
+
+    response.setHeader('Content-Type', contentType);
+    response.setHeader('Content-Length', stat.size);
+    response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    return new StreamableFile(stream);
+  }
+}

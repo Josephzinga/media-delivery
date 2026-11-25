@@ -16,6 +16,7 @@ const environmentSchema = z.object({
   GOOGLE_CALLBACK_URL: z.url('GOOGLE_CALLBACK_URL doit être une URL valide.'),
   ERP_URL: z.url('ERP_URL doit être une URL valide.'),
   MEDIA_PUBLIC_URL: z.string().trim().min(1).default('/media'),
+  MINIO_BUCKET: z.string().trim().min(1).default('media-bucket'),
   PUBLIC_REVALIDATE_URL: z
     .url('PUBLIC_REVALIDATE_URL doit être une URL valide.')
     .default('http://localhost:3000/api/revalidate'),

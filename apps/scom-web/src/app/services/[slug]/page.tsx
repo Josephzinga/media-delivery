@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { apiGet } from '@/lib/api';
 import type { PublicService } from '@/lib/types';
 import { RichText } from '@/components/RichText';
-import { CoverImage } from '@/components/CoverImage';
+import { ServiceHero } from '@/components/ServiceHero';
 
 export const dynamicParams = true;
 
@@ -35,25 +35,17 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   ]);
   if (!service) notFound();
 
+  const index = Math.max(
+    (allServices ?? []).findIndex((s) => s.slug === service.slug),
+    0,
+  );
+
   return (
     <div>
-      <section className="relative overflow-hidden bg-green text-white">
-        <div aria-hidden className="absolute -right-10 top-0 h-full w-20 rotate-12 bg-yellow/90" />
-        <div aria-hidden className="absolute -right-16 top-0 h-full w-20 rotate-12 bg-red/90" />
-        <div className="relative mx-auto max-w-6xl px-4 py-14">
-          <p className="mb-2 text-sm font-bold uppercase tracking-widest text-yellow">Domaine d’expertise</p>
-          <h1 className="max-w-3xl font-display text-3xl font-black uppercase leading-tight md:text-5xl">
-            {service.title}
-          </h1>
-          {service.tagline && <p className="mt-3 max-w-2xl text-lg text-white/90">{service.tagline}</p>}
-        </div>
-      </section>
+      <ServiceHero service={service} index={index} />
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          {service.cover && (
-            <CoverImage media={service.cover} alt={service.title} className="mb-8 aspect-[16/8] w-full rounded-lg" sizes="(max-width: 1024px) 100vw, 66vw" />
-          )}
           {service.body ? (
             <RichText body={service.body} />
           ) : service.summary ? (

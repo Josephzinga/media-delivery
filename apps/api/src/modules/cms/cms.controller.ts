@@ -12,14 +12,14 @@ import {
 } from '@nestjs/common';
 import {
   publicSettingsSchema,
-  serviceFormSchema,
+  ServiceFormSchema,
   serviceIdParamSchema,
   type CmsService as CmsServiceDto,
   type PublicSettings,
-  type ServiceFormValues,
 } from '@scom/shared';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
 import { CmsService } from './cms.service.js';
+import { Public } from '../../common/decorators/public.decorator.js';
 
 @Controller('cms')
 @UseGuards(SessionAuthGuard)
@@ -38,8 +38,10 @@ export class CmsController {
     return this.cmsService.updatePublicSettings(settings);
   }
 
+  @Public()
   @Get('services')
   listServices(): Promise<CmsServiceDto[]> {
+    console.log('Controller: ');
     return this.cmsService.listServices();
   }
 
@@ -52,7 +54,7 @@ export class CmsController {
 
   @Post('services')
   createService(
-    @Body({ schema: serviceFormSchema }) input: ServiceFormValues,
+    @Body({ schema: ServiceFormSchema }) input: ServiceFormSchema,
   ): Promise<CmsServiceDto> {
     return this.cmsService.createService(input);
   }
@@ -60,7 +62,7 @@ export class CmsController {
   @Put('services/:id')
   updateService(
     @Param({ schema: serviceIdParamSchema }) params: { id: string },
-    @Body({ schema: serviceFormSchema }) input: ServiceFormValues,
+    @Body({ schema: ServiceFormSchema }) input: ServiceFormSchema,
   ): Promise<CmsServiceDto> {
     return this.cmsService.updateService(params.id, input);
   }

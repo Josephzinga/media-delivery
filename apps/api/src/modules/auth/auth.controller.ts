@@ -64,7 +64,7 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   @HttpCode(200)
-  async login(@Req() req: Request, @Res() res: Response) {
+  async login(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     return await this.authService.login(req.user, res);
   }
 

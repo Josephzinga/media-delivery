@@ -54,7 +54,9 @@ function getErrorMessage(payload: unknown): string {
 export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [cover, setCover] = useState<PublicMedia | null>(service?.cover ?? null);
+  const [cover, setCover] = useState<PublicMedia | null>(
+    service?.cover ?? null,
+  );
   const {
     register,
     handleSubmit,
@@ -93,9 +95,7 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
         loading: service ? "Mise à jour en cours…" : "Création en cours…",
         success: service ? "Service mis à jour" : "Service créé",
         error: (error) =>
-          getErrorMessage(
-            isAxiosError(error) ? error.response?.data : error,
-          ),
+          getErrorMessage(isAxiosError(error) ? error.response?.data : error),
       });
 
       onSaved();
@@ -141,15 +141,12 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
           ) : null}
 
           <div className="grid gap-5 md:grid-cols-2">
-            <Field data-invalid={Boolean(errors.title)}>
+            <Field>
               <FieldLabel htmlFor="service-title">Titre *</FieldLabel>
               <Input
                 id="service-title"
                 placeholder="Communication institutionnelle"
-                aria-invalid={Boolean(errors.title)}
-                aria-describedby={
-                  errors.title ? "service-title-error" : undefined
-                }
+                aria-invalid={!!errors.title}
                 {...register("title")}
               />
               <FieldError id="service-title-error" errors={[errors.title]} />
@@ -230,9 +227,7 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
             control={control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="service-offerings">
-                  Prestations
-                </FieldLabel>
+                <FieldLabel htmlFor="service-offerings">Prestations</FieldLabel>
                 <ServiceOfferingsInput
                   id="service-offerings"
                   value={field.value}
@@ -300,7 +295,9 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
                     }
                     aria-invalid={fieldState.invalid}
                     aria-describedby={
-                      fieldState.invalid ? "service-sort-order-error" : undefined
+                      fieldState.invalid
+                        ? "service-sort-order-error"
+                        : undefined
                     }
                   />
                   <FieldError

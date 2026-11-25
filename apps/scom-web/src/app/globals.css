@@ -15,6 +15,7 @@
   --color-muted: #5d6b60;
   --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: var(--font-poppins);
 }
 
 html {
@@ -25,7 +26,10 @@ body {
   @apply bg-white font-body text-ink antialiased;
 }
 
-h1, h2, h3, .font-display {
+h1,
+h2,
+h3,
+.font-display {
   @apply font-display;
 }
 
