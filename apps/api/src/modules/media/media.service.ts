@@ -35,10 +35,6 @@ interface MediaRecord {
 
 type SupportedImageMime = (typeof IMAGE_MIME_TYPES)[number];
 
-function isSupportedImageMime(mime: string): mime is SupportedImageMime {
-  return (IMAGE_MIME_TYPES as readonly string[]).includes(mime);
-}
-
 @Injectable()
 export class MediaService {
   constructor(
@@ -55,7 +51,7 @@ export class MediaService {
       throw new BadRequestException('Aucune image n’a été reçue.');
     }
 
-    if (!isSupportedImageMime(file.mimetype)) {
+    if (!this.isSupportedImageMime(file.mimetype)) {
       throw new BadRequestException(
         'Format non pris en charge. Utilisez une image JPG, PNG, WebP, AVIF ou GIF.',
       );
@@ -93,6 +89,20 @@ export class MediaService {
       // Évite un objet orphelin dans MinIO si l’écriture en base échoue.
       await this.minio.removeObject(bucket, key).catch(() => undefined);
       throw error;
+    }
+  }
+
+  async updateAlt(id: string, alt?: string): Promise<PublicMedia> {
+    const normalizedAlt = alt?.trim() || null;
+
+    try {
+      const media = await this.prisma.media.update({
+        where: { id },
+        data: { alt: normalizedAlt },
+      });
+      return this.toPublicMedia(media);
+    } catch {
+      throw new NotFoundException('Média introuvable.');
     }
   }
 
@@ -152,5 +162,9 @@ export class MediaService {
       .getOrThrow<string>('MEDIA_PUBLIC_URL')
       .replace(/\/$/, '');
     return `${baseUrl}/${key.replace(/^\/+/, '')}`;
+  }
+
+  private isSupportedImageMime(mime: string): mime is SupportedImageMime {
+    return (IMAGE_MIME_TYPES as readonly string[]).includes(mime);
   }
 }

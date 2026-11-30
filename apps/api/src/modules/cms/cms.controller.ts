@@ -6,14 +6,19 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
   UseGuards,
 } from '@nestjs/common';
 import {
   publicSettingsSchema,
+  RealisationFormSchema,
+  RealisationQuickUpdateSchema,
+  realisationIdParamSchema,
   ServiceFormSchema,
   serviceIdParamSchema,
+  type CmsRealisation as CmsRealisationDto,
   type CmsService as CmsServiceDto,
   type PublicSettings,
 } from '@scom/shared';
@@ -73,5 +78,50 @@ export class CmsController {
     @Param({ schema: serviceIdParamSchema }) params: { id: string },
   ): Promise<void> {
     await this.cmsService.deleteService(params.id);
+  }
+
+  @Public()
+  @Get('realisations')
+  listRealisations(): Promise<CmsRealisationDto[]> {
+    return this.cmsService.listRealisations();
+  }
+
+  @Get('realisations/:id')
+  getRealisation(
+    @Param({ schema: realisationIdParamSchema }) params: { id: string },
+  ): Promise<CmsRealisationDto> {
+    return this.cmsService.getRealisation(params.id);
+  }
+
+  @Post('realisations')
+  createRealisation(
+    @Body({ schema: RealisationFormSchema }) input: RealisationFormSchema,
+  ): Promise<CmsRealisationDto> {
+    return this.cmsService.createRealisation(input);
+  }
+
+  @Put('realisations/:id')
+  updateRealisation(
+    @Param({ schema: realisationIdParamSchema }) params: { id: string },
+    @Body({ schema: RealisationFormSchema }) input: RealisationFormSchema,
+  ): Promise<CmsRealisationDto> {
+    return this.cmsService.updateRealisation(params.id, input);
+  }
+
+  @Patch('realisations/:id')
+  quickUpdateRealisation(
+    @Param({ schema: realisationIdParamSchema }) params: { id: string },
+    @Body({ schema: RealisationQuickUpdateSchema })
+    input: RealisationQuickUpdateSchema,
+  ): Promise<CmsRealisationDto> {
+    return this.cmsService.quickUpdateRealisation(params.id, input);
+  }
+
+  @Delete('realisations/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteRealisation(
+    @Param({ schema: realisationIdParamSchema }) params: { id: string },
+  ): Promise<void> {
+    await this.cmsService.deleteRealisation(params.id);
   }
 }

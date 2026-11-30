@@ -12,6 +12,8 @@ import { CmsModule } from './cms/cms.module.js';
 import { UserModule } from './user/user.module.js';
 import { MinioModule } from './minio/minio.module.js';
 import { MediaModule } from './media/media.module.js';
+import { GraphQLModule } from '@nestjs/graphql';
+import { AppGraphQLModule } from '../graphql/graphql.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -34,6 +36,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     CmsModule,
     MediaModule,
+    AppGraphQLModule,
   ],
   controllers: [AppController],
   providers: [AppService],

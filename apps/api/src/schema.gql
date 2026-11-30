@@ -1,0 +1,17 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""User"""
+type User {
+  id: ID!
+  email: String
+  phone: String
+  name: String!
+  avatarUrl: String
+  isActive: Boolean!
+}
+
+type Query {
+  user: [User!]!
+}

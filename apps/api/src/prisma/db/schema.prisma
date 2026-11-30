@@ -205,20 +205,21 @@ model Realisation {
   title       String
   clientName  String?
   serviceId   String?
-  service     Service?           @relation(fields: [serviceId], references: [id])
   completedOn DateTime?
   summary     String?
   body        Json?
   coverId     String?
-  cover       Media?             @relation(fields: [coverId], references: [id])
   videoUrl    String?
   featured    Boolean            @default(false)
+  sortOrder   Int                @default(0)
   status      PublishStatus      @default(DRAFT)
   publishAt   DateTime?
   unpublishAt DateTime?
   gallery     RealisationMedia[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+  service     Service?           @relation(fields: [serviceId], references: [id])
+  cover       Media?             @relation(fields: [coverId], references: [id])
 
   @@index([status, publishAt])
   @@index([serviceId])

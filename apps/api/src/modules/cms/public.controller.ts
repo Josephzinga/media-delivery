@@ -1,10 +1,19 @@
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   slugSchema,
   type PublicService,
   type PublicSettings,
 } from '@scom/shared';
 import { CmsService } from './cms.service.js';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import z from 'zod';
 
 @Controller('public')
 export class PublicController {
@@ -16,11 +25,32 @@ export class PublicController {
   }
 
   @Get('services')
-  async listServices(): Promise<PublicService[]> {
-    const srv = await this.cmsService.listPublicServices();
-    console.log('SErvices: ', srv);
+  async listServices(
+    @Query('features') feature: string,
+  ): Promise<PublicService[]> {
+    return this.cmsService.listPublicServices();
+  }
 
-    return srv;
+  @Get('realisations')
+  async listRealisations(
+    @Query(
+      new ZodValidationPipe(
+        z.object({
+          featured: z.string().nullish(),
+          limit: z.coerce.number().nullish(),
+        }),
+      ),
+    )
+    query: {
+      featured?: string;
+      limit?: number;
+    },
+  ) {
+    let featured: boolean | undefined;
+    if (query.featured) {
+      featured = query.featured === 'true';
+    }
+    return this.cmsService.listRealisations({ featured, limit: query.limit });
   }
 
   @Get('services/:slug')

@@ -5,12 +5,18 @@ export class User {
   @Field((type) => ID)
   id!: string;
 
-  @Field()
-  email!: string;
+  @Field({ nullable: true })
+  email: string;
 
   @Field({ nullable: true })
-  phone?: string;
+  phone: string;
 
   @Field()
   name!: string;
+
+  @Field({ nullable: true })
+  avatarUrl?: string;
+
+  @Field()
+  isActive: boolean = false;
 }

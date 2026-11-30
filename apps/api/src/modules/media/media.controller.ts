@@ -1,7 +1,9 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Res,
   StreamableFile,
@@ -31,8 +33,17 @@ export class MediaController {
   )
   uploadImage(
     @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('alt') alt?: string,
   ): Promise<PublicMedia> {
-    return this.mediaService.uploadImage(file);
+    return this.mediaService.uploadImage(file, alt);
+  }
+
+  @Patch(':id/alt')
+  updateAlt(
+    @Param('id') id: string,
+    @Body('alt') alt?: string,
+  ): Promise<PublicMedia> {
+    return this.mediaService.updateAlt(id, alt);
   }
 }
 

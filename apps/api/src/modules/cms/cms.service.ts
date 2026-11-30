@@ -8,15 +8,21 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   DEFAULT_PUBLIC_SETTINGS,
+  cmsRealisationSchema,
   cmsServiceSchema,
   mediaKindSchema,
   publicMediaSchema,
   publicMediaVariantsSchema,
+  publicRealisationSchema,
   publicServiceSchema,
   publicSettingsSchema,
+  type CmsRealisation as CmsRealisationDto,
   type CmsService as CmsServiceDto,
+  type PublicRealisation,
   type PublicService,
   type PublicSettings,
+  type RealisationFormSchema,
+  type RealisationQuickUpdateSchema,
   type ServiceFormSchema,
 } from '@scom/shared';
 import { Prisma } from '../../prisma/db/generated/client.js';
@@ -44,6 +50,27 @@ interface ServiceRecord {
   body: unknown;
   offerings: string[];
   coverId: string | null;
+  sortOrder: number;
+  status: string;
+  publishAt: Date | null;
+  unpublishAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  cover: MediaRecord | null;
+}
+
+interface RealisationRecord {
+  id: string;
+  slug: string;
+  title: string;
+  clientName: string | null;
+  serviceId: string | null;
+  completedOn: Date | null;
+  summary: string | null;
+  body: unknown;
+  coverId: string | null;
+  videoUrl: string | null;
+  featured: boolean;
   sortOrder: number;
   status: string;
   publishAt: Date | null;
@@ -208,6 +235,127 @@ export class CmsService {
     }
   }
 
+  async listRealisations(
+    options:
+      | {
+          featured?: boolean;
+          limit?: number;
+        }
+      | undefined,
+  ): Promise<CmsRealisationDto[]> {
+    const realisations = await this.prisma.realisation.findMany({
+      where: {
+        ...(options?.featured != undefined && {
+          featured: options.featured,
+        }),
+      },
+      include: { cover: true },
+      orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
+      take: options?.limit ?? 10,
+    });
+    return realisations.map((realisation) =>
+      this.toCmsRealisation(realisation),
+    );
+  }
+
+  async getRealisation(id: string): Promise<CmsRealisationDto> {
+    const realisation = await this.prisma.realisation.findUnique({
+      where: { id },
+      include: { cover: true },
+    });
+    if (!realisation) throw new NotFoundException('Réalisation introuvable.');
+    return this.toCmsRealisation(realisation);
+  }
+
+  async createRealisation(
+    input: RealisationFormSchema,
+  ): Promise<CmsRealisationDto> {
+    const slug =
+      input.slug?.trim() ||
+      (await this.findAvailableRealisationSlug(this.slugify(input.title)));
+
+    try {
+      const realisation = await this.prisma.realisation.create({
+        data: {
+          ...this.toRealisationData(input),
+          slug,
+        },
+      });
+      await this.revalidate('realisations');
+      return this.getRealisation(realisation.id);
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  async updateRealisation(
+    id: string,
+    input: RealisationFormSchema,
+  ): Promise<CmsRealisationDto> {
+    const existing = await this.prisma.realisation.findUnique({
+      where: { id },
+    });
+    if (!existing) throw new NotFoundException('Réalisation introuvable.');
+
+    const requestedSlug = input.slug?.trim();
+    if (requestedSlug && requestedSlug !== existing.slug) {
+      await this.assertRealisationSlugAvailable(requestedSlug);
+    }
+
+    try {
+      await this.prisma.realisation.update({
+        where: { id },
+        data: {
+          ...this.toRealisationData(input),
+          ...(requestedSlug ? { slug: requestedSlug } : {}),
+        },
+      });
+      await this.revalidate('realisations');
+      return this.getRealisation(id);
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  async quickUpdateRealisation(
+    id: string,
+    input: RealisationQuickUpdateSchema,
+  ): Promise<CmsRealisationDto> {
+    const existing = await this.prisma.realisation.findUnique({
+      where: { id },
+    });
+    if (!existing) throw new NotFoundException('Réalisation introuvable.');
+
+    const data: Prisma.RealisationUpdateInput = {};
+    if (input.status !== undefined) {
+      data.status = input.status;
+      if (input.status === 'PUBLISHED' && !existing.publishAt) {
+        data.publishAt = new Date();
+      }
+    }
+    if (input.sortOrder !== undefined) data.sortOrder = input.sortOrder;
+
+    try {
+      await this.prisma.realisation.update({ where: { id }, data });
+      await this.revalidate('realisations');
+      return this.getRealisation(id);
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  async deleteRealisation(id: string): Promise<void> {
+    try {
+      await this.prisma.realisation.delete({ where: { id } });
+      await this.revalidate('realisations');
+    } catch (error) {
+      if (this.hasPrismaCode(error, 'P2025')) {
+        throw new NotFoundException('Réalisation introuvable.');
+      }
+      throw this.toHttpException(error);
+    }
+  }
+
   private toServiceData(input: ServiceFormSchema) {
     const publishAt = input.publishAt ? new Date(input.publishAt) : null;
 
@@ -263,6 +411,79 @@ export class CmsService {
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
     });
+  }
+
+  private toRealisationData(input: RealisationFormSchema) {
+    const publishAt = input.publishAt ? new Date(input.publishAt) : null;
+    const completedOn = input.completedOn ? new Date(input.completedOn) : null;
+    const videoUrl = input.videoUrl?.trim() || null;
+
+    return {
+      title: input.title.trim(),
+      clientName: input.clientName?.trim() || null,
+      serviceId: input.serviceId === undefined ? undefined : input.serviceId,
+      completedOn,
+      summary: input.summary?.trim() || null,
+      body:
+        input.body === undefined
+          ? undefined
+          : input.body
+            ? (input.body as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+      coverId: input.coverId === undefined ? undefined : input.coverId,
+      videoUrl,
+      featured: input.featured,
+      sortOrder: input.sortOrder,
+      status: input.status,
+      publishAt:
+        input.status === 'PUBLISHED' && !publishAt ? new Date() : publishAt,
+      unpublishAt: input.unpublishAt ? new Date(input.unpublishAt) : null,
+    };
+  }
+
+  private toCmsRealisation(realisation: RealisationRecord): CmsRealisationDto {
+    return cmsRealisationSchema.parse({
+      id: realisation.id,
+      slug: realisation.slug,
+      title: realisation.title,
+      clientName: realisation.clientName,
+      serviceId: realisation.serviceId,
+      completedOn: realisation.completedOn?.toISOString() ?? null,
+      summary: realisation.summary,
+      body: realisation.body ?? null,
+      cover: this.toPublicMedia(realisation.cover),
+      coverId: realisation.coverId,
+      videoUrl: realisation.videoUrl,
+      featured: realisation.featured,
+      sortOrder: realisation.sortOrder,
+      status: realisation.status,
+      publishAt: realisation.publishAt?.toISOString() ?? null,
+      unpublishAt: realisation.unpublishAt?.toISOString() ?? null,
+      createdAt: realisation.createdAt.toISOString(),
+      updatedAt: realisation.updatedAt.toISOString(),
+    });
+  }
+
+  private async findAvailableRealisationSlug(base: string): Promise<string> {
+    const normalizedBase = base || 'realisation';
+    let candidate = normalizedBase;
+    let suffix = 2;
+
+    while (
+      await this.prisma.realisation.findUnique({ where: { slug: candidate } })
+    ) {
+      candidate = `${normalizedBase}-${suffix}`;
+      suffix += 1;
+    }
+
+    return candidate;
+  }
+
+  private async assertRealisationSlugAvailable(slug: string): Promise<void> {
+    const existing = await this.prisma.realisation.findUnique({
+      where: { slug },
+    });
+    if (existing) throw new ConflictException('Ce slug est déjà utilisé.');
   }
 
   private toPublicMedia(media: MediaRecord | null) {
