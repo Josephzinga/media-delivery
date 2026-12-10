@@ -38,16 +38,7 @@ export default async function HomePage() {
     <>
       {/* HERO */}
       <Hero settings={s} />
-      <AnimatedContent
-        distance={300}
-        direction="vertical"
-        duration={0.8}
-        ease="power3.out"
-        blur={2}
-        stagger={0.08}
-        threshold={0.1}
-        once={false}
-      >
+
         {/* SERVICES */}
         <section className="mx-auto max-w-6xl px-4 py-14">
           <SectionHeading
@@ -91,6 +82,7 @@ export default async function HomePage() {
             )}
           </div>
         </section>
+
         {/* APPELS D'OFFRES */}
         <section className="mx-auto max-w-6xl px-4 py-14">
           <SectionHeading
@@ -99,7 +91,7 @@ export default async function HomePage() {
             href="/appels-d-offres"
           />
           {tenders && tenders.length > 0 ? (
-            <div className="space-y-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tenders.map((t) => (
                 <TenderCard key={t.id} tender={t} />
               ))}
@@ -134,7 +126,7 @@ export default async function HomePage() {
           title="Un projet ? Parlons-en."
           description="Devis gratuit — réponse rapide par téléphone, WhatsApp ou email."
         />
-      </AnimatedContent>
+
     </>
   );
 }

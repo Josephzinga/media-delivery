@@ -150,8 +150,6 @@ model Page {
   title       String
   body        Json?
   status      PublishStatus @default(DRAFT)
-  publishAt   DateTime?
-  unpublishAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 }
@@ -211,7 +209,7 @@ model Realisation {
   coverId     String?
   videoUrl    String?
   featured    Boolean            @default(false)
-  sortOrder   Int                @default(0)
+  sortOrder   Int?                @default(0)
   status      PublishStatus      @default(DRAFT)
   publishAt   DateTime?
   unpublishAt DateTime?

@@ -46,7 +46,7 @@ export function ServiceCard({
 
       {/* Texte en surimpression. */}
       <div className="relative z-10 p-5">
-        <h3 className="font-instrument  text-lg font-extrabold uppercase leading-snug text-white transition-transform duration-500 group-hover:-translate-y-0.5">
+        <h3 className="font-instrument text-lg font-extrabold uppercase leading-snug text-white transition-transform duration-500 group-hover:-translate-y-0.5">
           {service.title}
         </h3>
         {service.summary && (

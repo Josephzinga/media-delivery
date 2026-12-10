@@ -263,11 +263,16 @@ const StrokeText = ({
     let timeline: gsap.core.Timeline | null = null;
     let scrollTrigger: ReturnType<typeof ScrollTrigger.create> | null = null;
     let redraw: gsap.core.Timeline | null = null;
-    const listeners: (() => void)[] = [];
+    const listeners: ((event: PointerEvent) => void)[] = [];
 
-    const listen = (handler: () => void) => {
-      root.addEventListener('pointerenter', handler);
-      listeners.push(handler);
+    const listen = (handler: (event: PointerEvent) => void) => {
+      const onPointerEnter = (event: PointerEvent) => {
+        /* Un tap tactile émet aussi pointerenter : pas de redraw au doigt. */
+        if (event.pointerType === 'touch') return;
+        handler(event);
+      };
+      root.addEventListener('pointerenter', onPointerEnter);
+      listeners.push(onPointerEnter);
     };
 
     if (trigger === 'hover') {

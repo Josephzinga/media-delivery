@@ -25,7 +25,7 @@ async function LoginContent() {
     <div className="flex w-full max-w-sm flex-col gap-6">
       <a href="#" className="flex items-center gap-2 self-center font-medium">
         <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Image src="/gemini-svg.svg" alt="logo" height={50} width={50} />
+          <Image src="/logo2.png" alt="logo" height={50} width={50} />
         </div>
         SCOM
       </a>

@@ -19,7 +19,6 @@ const REVEAL_STYLE = { opacity: 0, transform: "translateY(24px)" } as const;
 
 export function Hero({ settings: s }: { settings: PublicSettings }) {
   const root = useRef<HTMLElement>(null);
-  const words = s.slogan.split(/\s+/).filter(Boolean);
 
   useIsoLayoutEffect(() => {
     const el = root.current;
@@ -44,7 +43,6 @@ export function Hero({ settings: s }: { settings: PublicSettings }) {
         gsap.set(gradient, { opacity: 1 });
         gsap.set(select('[data-hero="eyebrow-line"]'), { scaleX: 1 });
         gsap.set(select('[data-hero="reveal"]'), { opacity: 1, y: 0 });
-        gsap.set(select(".hero-word"), { yPercent: 0, opacity: 1 });
         return;
       }
 
@@ -84,19 +82,7 @@ export function Hero({ settings: s }: { settings: PublicSettings }) {
           { opacity: 1, y: 0, duration: 0.5 },
           0.5,
         )
-        /* 5) Le titre : chaque mot sort de son masque. */
-        .fromTo(
-          select(".hero-word"),
-          { yPercent: 110, opacity: 0 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            duration: 0.9,
-            stagger: 0.08,
-            ease: "power4.out",
-          },
-          0.5,
-        )
+        /* 5) Le titre est animé par StrokeText (trigger="mount"), pas ici. */
         /* 6) Description */
         .to(
           select('[data-hero="description"]'),
@@ -176,7 +162,7 @@ export function Hero({ settings: s }: { settings: PublicSettings }) {
       {/* ===== VOILE SOMBRE MOBILE (image derrière le texte) ===== */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-10 md:hiddenn opacity-50"
+        className="pointer-events-none absolute inset-0 z-10 opacity-50 md:hidden"
         style={{
           backgroundImage:
             "linear-gradient(180deg, rgba(4,32,15,0.85) 0%, rgba(11,70,31,0.72) 42%, rgba(15,95,40,0.95) 72%, #0f5f28 100%)",
@@ -274,18 +260,13 @@ export function Hero({ settings: s }: { settings: PublicSettings }) {
               label: s.phones[0],
             },
             { href: `mailto:${s.email}`, label: s.email },
-            {
-              href: s.socials.facebook ?? "#",
-              label: "Facebook /SCOMAGENCE",
-              external: true,
-            },
+
           ].map((item) => (
             <a
               key={item.label}
               data-hero="contacts"
               href={item.href}
-              target={item.external ? "_blank" : undefined}
-              rel={item.external ? "noopener noreferrer" : undefined}
+
               className="rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur-sm transition-colors duration-300 hover:border-yellow/40 hover:bg-white/20"
               style={REVEAL_STYLE}
             >

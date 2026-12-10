@@ -415,6 +415,8 @@ const SpecularButton = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      /* Le suivi au doigt n'a pas de sens sur tactile et force un redraw WebGL. */
+      if (event.pointerType === 'touch') return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.known = true;

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import { getCmsRealisations } from "@/lib/realisations";
+import HeaderSection from "../cms/header-section";
 
 const EMPTY_REALISATIONS: CmsRealisation[] = [];
 
@@ -93,24 +94,11 @@ export function RealisationManager() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-green">
-            CMS
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">
-            Réalisations
-          </h1>
-          <p className="mt-2">
-            Gérez les réalisations publiées sur le site public.
-          </p>
-        </div>
-        <Button type="button" onClick={openCreateForm}>
-          <Plus />
-          Nouvelle réalisation
-        </Button>
-      </div>
-
+      <HeaderSection
+        title="Réalisations"
+        description="Gérez les réalisations publiées sur le site public."
+        buttonText=" Nouvelle réalisation"
+      />
       {deleteError ? (
         <Alert variant="destructive">
           <CircleAlertIcon />

@@ -11,6 +11,14 @@ import { Input } from "@/components/ui/input";
 import { quickUpdateRealisation } from "@/lib/realisations";
 import { ServiceStatusSelect } from "@/components/services/service-status";
 import { toast } from "@/components/ui/toast";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { ArrowUpRightIcon } from "lucide-react";
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, CmsRealisation>();
@@ -227,10 +235,31 @@ export function RealisationsTable({
       isLoading={isLoading}
       isError={isError}
       onRetry={onRetry}
-      emptyTitle="Aucune réalisation pour le moment."
-      emptyDescription="Créez la première réalisation à publier."
-      emptyActionLabel="Nouvelle réalisation"
-      onEmptyAction={onCreate}
+      emptyComponent={<EmptyRealisations />}
     />
+  );
+}
+
+function EmptyRealisations({ onCreate }: { onCreate?: () => void }) {
+  return (
+    <div className="flex items-center justify-center">
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>Aucune réalisation pour le moment.</EmptyTitle>
+          <EmptyDescription>
+            Vous pouvez créer une nouvelle réalisation en cliquant sur le bouton
+            ci-dessous.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <div className="flex gap-2">
+            <Button nativeButton={false} onClick={onCreate}>
+              Créer une réalisation
+            </Button>
+            <Button variant="outline">Importer une réalisation</Button>
+          </div>
+        </EmptyContent>
+      </Empty>
+    </div>
   );
 }

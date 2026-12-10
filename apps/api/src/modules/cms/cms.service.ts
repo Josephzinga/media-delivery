@@ -236,7 +236,7 @@ export class CmsService {
   }
 
   async listRealisations(
-    options:
+    options?:
       | {
           featured?: boolean;
           limit?: number;

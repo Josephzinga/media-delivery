@@ -158,3 +158,26 @@ h3,
     @apply font-sans;
   }
 }
+
+/* Entrée discrète des cartes (CSS uniquement : pas d'hydratation requise).
+   `backwards` libère la transform après l'animation, donc le hover reste actif. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-enter {
+  animation: card-in 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-enter {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import z from "zod";
 
-const UserRole = z.enum(["ADMIN", "MANAGER", "PROJECT_LEAD", "EMPLOYEE"]);
+export const ROLES = ["ADMIN", "MANAGER", "PROJECT_LEAD", "EMPLOYEE"] as const;
+export const UserRole = z.enum(ROLES);
 
 export const RegisterSchema = z
   .object({

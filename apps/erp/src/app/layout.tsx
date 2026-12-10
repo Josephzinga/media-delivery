@@ -6,7 +6,7 @@ import { Toaster } from "@/components/ui/toast";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import {
   bricolage,
-  instrument,
+  instrument, notoSans,
   playfairDisplayHeading,
   poppins,
 } from "@/lib/fonts";
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${bricolage.variable} ${instrument.variable} ${poppins.variable} ${playfairDisplayHeading.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${notoSans.variable} ${instrument.variable} ${poppins.variable} ${playfairDisplayHeading.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <ThemeProvider

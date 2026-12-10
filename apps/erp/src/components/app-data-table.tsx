@@ -23,14 +23,11 @@ const features = tableFeatures({});
 
 interface AppDataTableProps<TData extends object> {
   data: TData[];
-  columns: any[];
+  columns: ColumnDef<typeof features, TData>[];
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  emptyTitle: string;
-  emptyDescription: string;
-  emptyActionLabel?: string;
-  onEmptyAction?: () => void;
+  emptyComponent?: React.ReactNode;
   skeletonRows?: number;
 }
 
@@ -40,16 +37,13 @@ export function AppDataTable<TData extends object>({
   isLoading,
   isError,
   onRetry,
-  emptyTitle,
-  emptyDescription,
-  emptyActionLabel,
-  onEmptyAction,
+  emptyComponent,
   skeletonRows = 4,
 }: AppDataTableProps<TData>) {
   const table = useTable({
     features,
-    data: data as any,
-    columns: columns as any,
+    data: data,
+    columns: columns,
   });
 
   if (isError) {
@@ -94,18 +88,14 @@ export function AppDataTable<TData extends object>({
         ) : table.getRowModel().rows.length === 0 ? (
           <TableRow>
             <TableCell colSpan={columns.length}>
-              <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="font-medium">{emptyTitle}</p>
-                <p className="text-sm text-muted-foreground">
-                  {emptyDescription}
-                </p>
-                {emptyActionLabel && onEmptyAction ? (
-                  <Button type="button" onClick={onEmptyAction}>
-                    <Plus />
-                    {emptyActionLabel}
-                  </Button>
-                ) : null}
-              </div>
+              <TableCell
+                colSpan={columns.length}
+                className="p-4 flex justify-center items-center"
+              >
+                {emptyComponent && table.getCoreRowModel().rows.length === 0
+                  ? emptyComponent
+                  : "Aucune donnée trouvée."}
+              </TableCell>
             </TableCell>
           </TableRow>
         ) : (

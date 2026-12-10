@@ -27,7 +27,7 @@ export default async function TendersPage() {
 
       <h2 className="mb-4 font-display text-xl font-extrabold uppercase text-green">Appels ouverts</h2>
       {open.length > 0 ? (
-        <div className="space-y-3">{open.map((t) => <TenderCard key={t.id} tender={t} />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{open.map((t) => <TenderCard key={t.id} tender={t} />)}</div>
       ) : (
         <EmptyState title="Aucun appel ouvert pour le moment" hint="Abonnez-vous à la newsletter pour être notifié des prochains appels." />
       )}
@@ -35,7 +35,7 @@ export default async function TendersPage() {
       {closed.length > 0 && (
         <>
           <h2 className="mb-4 mt-12 font-display text-xl font-extrabold uppercase text-muted">Appels clôturés</h2>
-          <div className="space-y-3 opacity-75">
+          <div className="grid gap-4 opacity-75 sm:grid-cols-2 lg:grid-cols-3">
             {closed.map((t) => <TenderCard key={t.id} tender={t} />)}
           </div>
         </>

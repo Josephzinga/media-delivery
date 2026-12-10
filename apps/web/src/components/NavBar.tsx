@@ -54,7 +54,8 @@ export function NavBar({ activeHref }: { activeHref?: string }) {
           stretch={0.5}
           collapse="auto"
           highlightColor={PRIMARY_COLOR}
-          intro
+          /* L'animation d'entrée est portée par le Hero : éviter deux entrées au montage. */
+          intro={false}
           className="pointer-events-auto"
         />
 

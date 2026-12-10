@@ -20,6 +20,7 @@ export function NavMain({
     title: string;
     url: string;
     icon?: LucideIcon;
+    isActive?: boolean;
   }[];
 }) {
   return (
@@ -32,7 +33,7 @@ export function NavMain({
               className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
             >
               <IconCirclePlusFilled />
-              <span>Création rapide</span>
+              <span className="font-bricolage">Création rapide</span>
             </SidebarMenuButton>
             <Button
               size="icon"
@@ -49,10 +50,11 @@ export function NavMain({
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 tooltip={item.title}
+                isActive={item.isActive}
                 render={
                   <Link href={item.url}>
                     {item.icon && <item.icon />}
-                    <span>{item.title}</span>
+                    <span className="font-bricolage">{item.title}</span>
                   </Link>
                 }
               ></SidebarMenuButton>
