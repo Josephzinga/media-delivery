@@ -11,9 +11,25 @@ export interface PublicMedia {
   variants: { thumb?: string; md?: string; lg?: string } | null;
 }
 
+export interface HomeSectionText {
+  eyebrow?: string | null;
+  title?: string | null;
+  description?: string | null;
+}
+
 export interface PublicSettings {
+  logo?: PublicMedia | null;
   agencyName: string;
   slogan: string;
+  shortPresentation?: string | null;
+  about?: string | null;
+  home?: {
+    services?: HomeSectionText;
+    realisations?: HomeSectionText;
+    tenders?: HomeSectionText;
+    articles?: HomeSectionText;
+    cta?: HomeSectionText;
+  };
   phones: string[];
   email: string;
   address: string;
@@ -94,10 +110,26 @@ export interface PublicArticle {
   publishedAt: string | null;
 }
 
+export interface PageItem {
+  tag?: string | null;
+  title: string;
+  description?: string | null;
+  label?: string | null;
+  href?: string | null;
+}
+
+export interface PageBody {
+  eyebrow?: string | null;
+  title: string;
+  description?: string | null;
+  note?: string | null;
+  items?: PageItem[];
+}
+
 export interface PublicPage {
   slug: string;
   title: string;
-  body: unknown;
+  body: PageBody;
 }
 
 export interface PublicTeamMember {

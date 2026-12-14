@@ -7,7 +7,9 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  pageSlugParamSchema,
   slugSchema,
+  type PublicPage,
   type PublicService,
   type PublicSettings,
 } from '@scom/shared';
@@ -60,5 +62,19 @@ export class PublicController {
     const service = await this.cmsService.getPublicService(slug);
     if (!service) throw new NotFoundException('Service introuvable.');
     return service;
+  }
+
+  @Get('pages')
+  listPages(): Promise<PublicPage[]> {
+    return this.cmsService.listPublicPages();
+  }
+
+  @Get('pages/:slug')
+  async getPage(
+    @Param({ schema: pageSlugParamSchema }) params: { slug: string },
+  ): Promise<PublicPage> {
+    const page = await this.cmsService.getPublicPage(params.slug);
+    if (!page) throw new NotFoundException('Page introuvable.');
+    return page;
   }
 }

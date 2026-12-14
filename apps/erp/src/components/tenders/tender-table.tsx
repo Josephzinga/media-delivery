@@ -6,7 +6,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { CircleAlertIcon, Edit3, PaperclipIcon, Plus, Trash2Icon } from "lucide-react";
+import {CircleAlertIcon, Edit3, ImageIcon, PaperclipIcon, Plus, Trash2Icon} from "lucide-react";
 import { useMemo } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   type CmsTender,
 } from "@/lib/tenders";
 import { TenderStatusBadge } from "./tender-status";
+import Image from "next/image"
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, CmsTender>();
@@ -53,9 +54,32 @@ export function TenderTable({
   const columns = useMemo(
     () =>
       columnHelper.columns([
+        columnHelper.display({
+          id: "cover",
+          header: "Visuel",
+          cell: ({ row }) => {
+            const firstMedia = row.original.attachments?.[0]?.media
+
+            return firstMedia ? (
+              <Image
+                alt={firstMedia?.alt ?? row.original.title}
+                src={firstMedia?.url}
+                height={40}
+                width={40}
+                className="h-10 w-16 object-cover"
+              />
+            ) : (
+              <div className="flex h-10 w-16 items-center justify-center bg-muted text-muted-foreground">
+                <ImageIcon aria-hidden="true" className="size-4" />
+              </div>
+            );
+          },
+        }),
         columnHelper.accessor("title", {
           header: "Appel d’offres",
-          cell: ({ row }) => (
+          cell: ({ row }) => {
+            return (
+
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-foreground truncate font-medium">
                 {row.original.title}
@@ -64,8 +88,8 @@ export function TenderTable({
                 {TENDER_TYPE_LABELS[row.original.type]}
                 {row.original.reference ? ` · ${row.original.reference}` : ""}
               </span>
-            </div>
-          ),
+            </div>)
+          },
         }),
         columnHelper.accessor("issuer", {
           header: "Organisme",

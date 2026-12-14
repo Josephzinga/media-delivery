@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ServiceStatusBadge } from "./service-status";
+import Image from 'next/image'
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, CmsService>();
@@ -55,11 +56,12 @@ export function ServicesTable({
           cell: ({ row }) => {
             const cover = row.original.cover;
             return cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={cover.url}
                 alt={cover.alt ?? row.original.title}
                 className="h-10 w-16 object-cover"
+                height={50}
+                width={50}
               />
             ) : (
               <div className="flex h-10 w-16 items-center justify-center bg-muted text-muted-foreground">

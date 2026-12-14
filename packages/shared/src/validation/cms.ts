@@ -52,7 +52,30 @@ export const richTextDocumentSchema = z.object({
 });
 export type RichTextDocument = z.infer<typeof richTextDocumentSchema>;
 
+const homeSectionSchema = z.object({
+  eyebrow: z.string().trim().max(80).nullable().default(null),
+  title: z.string().trim().max(160).nullable().default(null),
+  description: z.string().trim().max(600).nullable().default(null),
+});
+
+const EMPTY_HOME_SECTION = {
+  eyebrow: null,
+  title: null,
+  description: null,
+};
+
+/** Textes éditables affichés sous chaque section de la page d'accueil. */
+export const homeContentSchema = z.object({
+  services: homeSectionSchema.default(EMPTY_HOME_SECTION),
+  realisations: homeSectionSchema.default(EMPTY_HOME_SECTION),
+  tenders: homeSectionSchema.default(EMPTY_HOME_SECTION),
+  articles: homeSectionSchema.default(EMPTY_HOME_SECTION),
+  cta: homeSectionSchema.default(EMPTY_HOME_SECTION),
+});
+export type HomeContent = z.infer<typeof homeContentSchema>;
+
 export const publicSettingsSchema = z.object({
+  logo: publicMediaSchema.nullable().default(null),
   agencyName: z
     .string()
     .trim()
@@ -63,6 +86,25 @@ export const publicSettingsSchema = z.object({
     .trim()
     .min(1, "Le slogan est requis.")
     .max(300, "Le slogan ne peut pas dépasser 300 caractères."),
+  shortPresentation: z
+    .string()
+    .trim()
+    .max(500, "La présentation courte ne peut pas dépasser 500 caractères.")
+    .nullable()
+    .default(null),
+  home: homeContentSchema.default({
+    services: EMPTY_HOME_SECTION,
+    realisations: EMPTY_HOME_SECTION,
+    tenders: EMPTY_HOME_SECTION,
+    articles: EMPTY_HOME_SECTION,
+    cta: EMPTY_HOME_SECTION,
+  }),
+  about: z
+    .string()
+    .trim()
+    .max(4000, "La présentation ne peut pas dépasser 4000 caractères.")
+    .nullable()
+    .default(null),
   phones: z
     .array(
       z
@@ -129,8 +171,44 @@ export type PublicSettings = z.infer<typeof publicSettingsSchema>;
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings =
   publicSettingsSchema.parse({
+    logo: null,
     agencyName: "SCOM",
     slogan: "Au cœur de votre visibilité",
+    shortPresentation: null,
+    about:
+      "SCOM est une agence de communication globale basée à Bamako, au Mali. Nous accompagnons institutions et entreprises sur le digital, l'audiovisuel, la culture et l'événementiel.",
+    home: {
+      services: {
+        eyebrow: "Ce que nous faisons",
+        title: "Nos domaines d'expertise",
+        description:
+          "Des compétences complémentaires pour répondre à vos enjeux de communication, de visibilité et de développement.",
+      },
+      realisations: {
+        eyebrow: "Portfolio",
+        title: "Nos dernières réalisations",
+        description:
+          "Découvrez les projets conçus et produits par SCOM, du concept à la livraison.",
+      },
+      tenders: {
+        eyebrow: "Opportunités & annonces",
+        title: "Appels d'offres et opportunités",
+        description:
+          "Une rubrique dédiée à la diffusion d'annonces, de consultations et d'opportunités professionnelles.",
+      },
+      articles: {
+        eyebrow: "Nos publications",
+        title: "Actualités",
+        description:
+          "Un espace éditorial pour découvrir nos magazines, dossiers, interviews et contenus thématiques.",
+      },
+      cta: {
+        eyebrow: "Parlons de votre projet",
+        title: "Un projet ? Parlons-en.",
+        description:
+          "Vous avez un projet de communication, une campagne, un événement ou un besoin de production ? Notre équipe est à votre écoute.",
+      },
+    },
     phones: ["+223 78 73 53 18", "+223 78 98 37 27", "+223 44 55 95 28"],
     email: "scom.production223@gmail.com",
     address: "Kalaban Coura, Rue 152, Porte 500 – Bamako, Mali",

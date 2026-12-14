@@ -4,6 +4,7 @@ import { apiGet } from '@/lib/api';
 import type { PublicRealisation, PublicService } from '@/lib/types';
 import { RealisationCard } from '@/components/RealisationCard';
 import { EmptyState } from '@/components/EmptyState';
+import { ScrollReveal } from '@/components/ScrollReveal';
 
 export const metadata: Metadata = {
   title: 'Nos réalisations',
@@ -46,11 +47,11 @@ export default async function RealisationsPage({
       </div>
 
       {realisations && realisations.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ScrollReveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {realisations.map((r) => (
             <RealisationCard key={r.id} realisation={r} />
           ))}
-        </div>
+        </ScrollReveal>
       ) : (
         <EmptyState
           title="Aucune réalisation publiée dans cette catégorie"

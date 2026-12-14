@@ -12,14 +12,18 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  pageFormSchema,
+  pageIdParamSchema,
   publicSettingsSchema,
   RealisationFormSchema,
   RealisationQuickUpdateSchema,
   realisationIdParamSchema,
   ServiceFormSchema,
   serviceIdParamSchema,
+  type CmsPage as CmsPageDto,
   type CmsRealisation as CmsRealisationDto,
   type CmsService as CmsServiceDto,
+  type PageFormSchema as PageFormDto,
   type PublicSettings,
 } from '@scom/shared';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
@@ -123,5 +127,38 @@ export class CmsController {
     @Param({ schema: realisationIdParamSchema }) params: { id: string },
   ): Promise<void> {
     await this.cmsService.deleteRealisation(params.id);
+  }
+
+  @Get('pages')
+  listPages(): Promise<CmsPageDto[]> {
+    return this.cmsService.listPages();
+  }
+
+  @Get('pages/:id')
+  getPage(
+    @Param({ schema: pageIdParamSchema }) params: { id: string },
+  ): Promise<CmsPageDto> {
+    return this.cmsService.getPage(params.id);
+  }
+
+  @Post('pages')
+  createPage(@Body({ schema: pageFormSchema }) input: PageFormDto): Promise<CmsPageDto> {
+    return this.cmsService.createPage(input);
+  }
+
+  @Put('pages/:id')
+  updatePage(
+    @Param({ schema: pageIdParamSchema }) params: { id: string },
+    @Body({ schema: pageFormSchema }) input: PageFormDto,
+  ): Promise<CmsPageDto> {
+    return this.cmsService.updatePage(params.id, input);
+  }
+
+  @Delete('pages/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deletePage(
+    @Param({ schema: pageIdParamSchema }) params: { id: string },
+  ): Promise<void> {
+    await this.cmsService.deletePage(params.id);
   }
 }

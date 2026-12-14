@@ -8,6 +8,7 @@ import type { PublicSettings } from "@/lib/types";
 import { Footer } from "@/components/Footer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { NavBar } from "@/components/NavBar";
+import { cn } from "cn";
 import {
   bricolage,
   instrument,
@@ -46,7 +47,12 @@ export default async function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${montserrat.variable} ${poppins.variable} ${inter.variable} ${bricolage.variable} ${instrument.variable} ${playfairDisplayHeading.variable}`}
+      className={cn(
+        montserrat.variable,
+        poppins.variable,
+        instrument.variable,
+        playfairDisplayHeading.variable,
+      )}
     >
       <body>
         <script

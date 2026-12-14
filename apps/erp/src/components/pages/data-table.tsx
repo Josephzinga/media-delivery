@@ -1,8 +1,8 @@
 "use client";
 
-import { tableFeatures, useTable } from "@tanstack/react-table";
-import { columns } from "./column";
-import { AppDataTable } from "../app-data-table";
+import { tableFeatures } from "@tanstack/react-table";
+import type { CmsPage } from "@scom/shared";
+import { useMemo } from "react";
 import {
   Empty,
   EmptyContent,
@@ -10,53 +10,68 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
+import { AppDataTable } from "@/components/app-data-table";
+import { createPageColumns } from "./column";
 
-const pageFeatures = tableFeatures({});
+export type PageFeatures = ReturnType<typeof tableFeatures>;
 
-export type PageFeatures = typeof pageFeatures;
+interface PageDataTableProps {
+  pages: CmsPage[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onCreate: () => void;
+  onEdit: (page: CmsPage) => void;
+  onDelete: (page: CmsPage) => void;
+  deletingId: string | null;
+}
 
-export default function PageDataTable() {
-  const table = useTable({
-    features: pageFeatures,
-    data: [],
-    columns,
-  });
+export default function PageDataTable({
+  pages,
+  isLoading,
+  isError,
+  onRetry,
+  onCreate,
+  onEdit,
+  onDelete,
+  deletingId,
+}: PageDataTableProps) {
+  const columns = useMemo(
+    () => createPageColumns({ onEdit, onDelete, deletingId }),
+    [deletingId, onDelete, onEdit],
+  );
+
   return (
-    <div>
-      <AppDataTable
-        data={[]}
-        columns={columns}
-        isLoading={false}
-        isError={false}
-        onRetry={() => {}}
-        emptyComponent={<EmptyPages />}
-      />
-    </div>
+    <AppDataTable
+      data={pages}
+      columns={columns}
+      isLoading={isLoading}
+      isError={isError}
+      onRetry={onRetry}
+      emptyComponent={
+        <EmptyPages onCreate={onCreate} />
+      }
+    />
   );
 }
 
-const EmptyPages = () => {
+function EmptyPages({ onCreate }: { onCreate: () => void }) {
   return (
-    <div className="flex-1 felx items-center justify-center">
+    <div className="flex flex-1 items-center justify-center">
       <Empty>
         <EmptyHeader>
           <EmptyTitle>Aucune page trouvée</EmptyTitle>
           <EmptyDescription>
-            Il n&apos;y a aucune page à afficher.
+            Créez une page pour la publier sur le site public.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button
-            className="cursor-pointer"
-            onClick={() => {
-              // Handle create new page action
-            }}
-          >
+          <Button type="button" onClick={onCreate}>
             Créer une nouvelle page
           </Button>
         </EmptyContent>
       </Empty>
     </div>
   );
-};
+}

@@ -8,7 +8,7 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(useGSAP);
 
 /** Couleur de base (vert) du bouton primaire — partagée avec la navigation. */
-export const PRIMARY_COLOR = "#34d345";
+export const PRIMARY_COLOR = "#f4e500";
 
 interface Props {
   href: string;
@@ -144,14 +144,14 @@ export function PrimaryButton({
       </span>
 
       {/* ===== CONTENU : TEXTE + FLÈCHE (letter-spacing animé au hover) ===== */}
-      <span className="relative z-10 inline-flex items-center gap-2.5 transition-[letter-spacing] duration-300 ">
+      <span className="relative text-black z-10 inline-flex items-center gap-2.5 transition-[letter-spacing] duration-300 ">
         {children}
         <svg
           ref={arrow}
-          className="h-5 w-5 shrink-0 text-emerald-300"
+          className="h-5 w-5 text-black shrink-0 text-emerald-300"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="currentColor"
+          stroke="black"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"

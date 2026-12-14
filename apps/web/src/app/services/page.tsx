@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import type { PublicService } from "@/lib/types";
 import { ServiceCard } from "@/components/ServiceCard";
 import { EmptyState } from "@/components/EmptyState";
+import { ScrollReveal } from "@/components/ScrollReveal";
 
 export const metadata: Metadata = {
   title: "Nos domaines d’expertise",
@@ -28,11 +29,11 @@ export default async function ServicesPage() {
         en communication et production multimédia.
       </p>
       {services && services.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        <ScrollReveal className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
           {services.map((service, i) => (
             <ServiceCard key={service.id} service={service} index={i} />
           ))}
-        </div>
+        </ScrollReveal>
       ) : (
         <EmptyState title="Domaines en cours de publication" />
       )}

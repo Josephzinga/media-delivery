@@ -7,17 +7,24 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DEFAULT_PAGES,
   DEFAULT_PUBLIC_SETTINGS,
+  cmsPageSchema,
   cmsRealisationSchema,
   cmsServiceSchema,
   mediaKindSchema,
+  pageBodySchema,
   publicMediaSchema,
   publicMediaVariantsSchema,
+  publicPageSchema,
   publicRealisationSchema,
   publicServiceSchema,
   publicSettingsSchema,
+  type CmsPage as CmsPageDto,
   type CmsRealisation as CmsRealisationDto,
   type CmsService as CmsServiceDto,
+  type PageFormSchema,
+  type PublicPage,
   type PublicRealisation,
   type PublicService,
   type PublicSettings,
@@ -78,6 +85,16 @@ interface RealisationRecord {
   createdAt: Date;
   updatedAt: Date;
   cover: MediaRecord | null;
+}
+
+interface PageRecord {
+  id: string;
+  slug: string;
+  title: string;
+  body: unknown;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 @Injectable()
@@ -354,6 +371,150 @@ export class CmsService {
       }
       throw this.toHttpException(error);
     }
+  }
+
+  async listPages(): Promise<CmsPageDto[]> {
+    const pages = await this.prisma.page.findMany({
+      orderBy: [{ createdAt: 'desc' }, { title: 'asc' }],
+    });
+    return pages.map((page) => this.toCmsPage(page));
+  }
+
+  async getPage(id: string): Promise<CmsPageDto> {
+    const page = await this.prisma.page.findUnique({ where: { id } });
+    if (!page) throw new NotFoundException('Page introuvable.');
+    return this.toCmsPage(page);
+  }
+
+  async createPage(input: PageFormSchema): Promise<CmsPageDto> {
+    const slug =
+      input.slug?.trim() ||
+      (await this.findAvailablePageSlug(this.slugify(input.title)));
+
+    try {
+      const page = await this.prisma.page.create({
+        data: { ...this.toPageData(input), slug },
+      });
+      await this.revalidate('pages');
+      return this.getPage(page.id);
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  async updatePage(id: string, input: PageFormSchema): Promise<CmsPageDto> {
+    const existing = await this.prisma.page.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Page introuvable.');
+
+    const requestedSlug = input.slug?.trim();
+    if (requestedSlug && requestedSlug !== existing.slug) {
+      await this.assertPageSlugAvailable(requestedSlug);
+    }
+
+    try {
+      await this.prisma.page.update({
+        where: { id },
+        data: {
+          ...this.toPageData(input),
+          ...(requestedSlug ? { slug: requestedSlug } : {}),
+        },
+      });
+      await this.revalidate('pages');
+      return this.getPage(id);
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  async deletePage(id: string): Promise<void> {
+    try {
+      await this.prisma.page.delete({ where: { id } });
+      await this.revalidate('pages');
+    } catch (error) {
+      if (this.hasPrismaCode(error, 'P2025')) {
+        throw new NotFoundException('Page introuvable.');
+      }
+      throw this.toHttpException(error);
+    }
+  }
+
+  async listPublicPages(): Promise<PublicPage[]> {
+    const pages = await this.prisma.page.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: { title: 'asc' },
+    });
+    const published = pages.map((page) => this.toPublicPage(page));
+    const slugs = new Set(published.map((page) => page.slug));
+
+    return [
+      ...published,
+      ...DEFAULT_PAGES.filter((page) => !slugs.has(page.slug)),
+    ];
+  }
+
+  async getPublicPage(slug: string): Promise<PublicPage | null> {
+    const page = await this.prisma.page.findFirst({
+      where: { slug, status: 'PUBLISHED' },
+    });
+    if (page) return this.toPublicPage(page);
+
+    return DEFAULT_PAGES.find((item) => item.slug === slug) ?? null;
+  }
+
+  private toPageData(input: PageFormSchema) {
+    return {
+      title: input.title.trim(),
+      body: input.body as unknown as Prisma.InputJsonValue,
+      status: input.status,
+    };
+  }
+
+  private toCmsPage(page: PageRecord): CmsPageDto {
+    return cmsPageSchema.parse({
+      id: page.id,
+      slug: page.slug,
+      title: page.title,
+      body: this.toPageBody(page),
+      status: page.status,
+      createdAt: page.createdAt.toISOString(),
+      updatedAt: page.updatedAt.toISOString(),
+    });
+  }
+
+  private toPublicPage(page: PageRecord): PublicPage {
+    return publicPageSchema.parse({
+      slug: page.slug,
+      title: page.title,
+      body: this.toPageBody(page),
+    });
+  }
+
+  private toPageBody(page: PageRecord) {
+    const parsed = pageBodySchema.safeParse(page.body);
+    if (parsed.success) return parsed.data;
+    return {
+      eyebrow: null,
+      title: page.title,
+      description: null,
+      note: null,
+      items: [],
+    };
+  }
+
+  private async findAvailablePageSlug(base: string): Promise<string> {
+    const normalizedBase = base || 'page';
+    let candidate = normalizedBase;
+    let suffix = 2;
+    while (await this.prisma.page.findUnique({ where: { slug: candidate } })) {
+      candidate = `${normalizedBase}-${suffix}`;
+      suffix += 1;
+    }
+    return candidate;
+  }
+
+  private async assertPageSlugAvailable(slug: string): Promise<void> {
+    const existing = await this.prisma.page.findUnique({ where: { slug } });
+    if (existing) throw new ConflictException('Ce slug est déjà utilisé.');
   }
 
   private toServiceData(input: ServiceFormSchema) {

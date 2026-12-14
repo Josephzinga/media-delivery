@@ -17,7 +17,7 @@ export function RealisationCard({
     <Link
       href={`/realisations/${realisation.slug}`}
       className={cn(
-        "card-enter group h-80 relative isolate flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-2xl bg-ink shadow-lg outline-none ring-yellow/60",
+        "group h-80 relative isolate flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-2xl bg-ink shadow-lg outline-none ring-yellow/60",
         "transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-xl focus-visible:ring-4",
         "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
       )}
