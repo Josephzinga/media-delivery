@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CmsService } from "@scom/shared";
 import { isAxiosError } from "axios";
-import { CircleAlertIcon, Plus } from "lucide-react";
+import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { ServiceForm } from "@/components/services/service-form";
 import { ServicesTable } from "@/components/services/services-table";
@@ -18,7 +18,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -28,27 +27,13 @@ import {
 } from "@/components/ui/card";
 import { api } from "@/lib/axios";
 import { getCmsServices } from "@/lib/services";
+import HeaderSection from "@/components/cms/header-section";
+import { getAxiosErrorMessage } from "@/lib/error-messge";
 
 const EMPTY_SERVICES: CmsService[] = [];
 
 function getErrorMessage(error: unknown): string {
-  if (isAxiosError(error)) {
-    const payload = error.response?.data;
-    if (
-      typeof payload === "object" &&
-      payload !== null &&
-      "message" in payload
-    ) {
-      const message = payload.message;
-      if (Array.isArray(message)) return message.join(" ");
-      if (typeof message === "string") return message;
-    }
-    if (error.code === "ERR_NETWORK") {
-      return "Impossible de joindre le serveur.";
-    }
-  }
-
-  return "La suppression du service a échoué.";
+  return getAxiosErrorMessage(error) || "La suppression du service a échoué.";
 }
 
 export function ServiceManager() {
@@ -104,21 +89,12 @@ export function ServiceManager() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-green">
-            CMS
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Services</h1>
-          <p className="mt-2">
-            Gérez les domaines d’expertise publiés sur le site public.
-          </p>
-        </div>
-        <Button type="button" onClick={openCreateForm}>
-          <Plus />
-          Nouveau service
-        </Button>
-      </div>
+      <HeaderSection
+        title="Services"
+        buttonText="Nouveau service"
+        onButtonClick={() => openCreateForm()}
+        description="Gérez les domaines d’expertise publiés sur le site public. "
+      />
 
       {deleteError ? (
         <Alert variant="destructive">
@@ -128,14 +104,14 @@ export function ServiceManager() {
         </Alert>
       ) : null}
 
-      {isCreating || editingService ? (
+      {(isCreating || editingService) && (
         <ServiceForm
           key={editingService?.id ?? "new"}
           service={editingService}
           onCancel={closeForm}
           onSaved={handleSaved}
         />
-      ) : null}
+      )}
 
       <Card>
         <CardHeader>

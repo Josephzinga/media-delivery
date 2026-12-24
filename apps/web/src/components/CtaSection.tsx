@@ -7,7 +7,7 @@ export interface CtaSectionProps {
 }
 export default function CtaSection({ title, description }: CtaSectionProps) {
   return (
-    <section className="bg-yellow">
+    <section className="flex items-center bg-gradient-to-tr from-yellow via-green/80 to-green md:h-50">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 text-center md:flex-row md:text-left">
         <div>
           <h2 className="font-montserrat text-2xl font-black uppercase">

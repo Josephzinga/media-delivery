@@ -1,5 +1,6 @@
 import { DEFAULT_PAGES } from "@/lib/defaults";
 import type { PublicPage } from "@/lib/types";
+import { PrimaryButton } from "@/components/buttons/Primary-button";
 
 export function MagazineSection({ page }: { page?: PublicPage | null }) {
   const fallback = DEFAULT_PAGES.find((item) => item.slug === "magazine");
@@ -51,12 +52,11 @@ export function MagazineSection({ page }: { page?: PublicPage | null }) {
               {body.note}
             </p>
           ) : null}
-          <a
-            href="/contact"
-            className="mt-7 inline-flex items-center justify-center bg-yellow px-6 py-3 text-sm font-bold uppercase text-ink transition-colors hover:brightness-95"
-          >
-            Être informé des parutions
-          </a>
+          <div className="mt-7">
+            <PrimaryButton href="/contact" className="font-bold text-ink">
+              Être informé des parutions
+            </PrimaryButton>
+          </div>
         </div>
       </div>
     </section>

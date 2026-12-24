@@ -17,12 +17,30 @@ export interface HomeSectionText {
   description?: string | null;
 }
 
+export interface AboutValue {
+  title: string;
+  description?: string | null;
+}
+
+export interface AboutKeyFigure {
+  value: string;
+  label: string;
+}
+
+export interface AboutDetails {
+  values?: AboutValue[];
+  team?: { photo?: PublicMedia | null; description?: string | null }[];
+  keyFigures?: AboutKeyFigure[];
+}
+
 export interface PublicSettings {
   logo?: PublicMedia | null;
   agencyName: string;
   slogan: string;
   shortPresentation?: string | null;
-  about?: string | null;
+  about?: unknown;
+  whyUs?: string[] | null;
+  aboutDetails?: AboutDetails;
   home?: {
     services?: HomeSectionText;
     realisations?: HomeSectionText;
@@ -35,6 +53,9 @@ export interface PublicSettings {
   address: string;
   rccm?: string | null;
   whatsapp?: string | null;
+  city?: string | null;
+  openingHours?: string | null;
+  ninea?: string | null;
   socials: {
     facebook?: string | null;
     tiktok?: string | null;
@@ -49,7 +70,7 @@ export interface PublicService {
   slug: string;
   title: string;
   tagline: string | null;
-  summary: string | null;
+  summary: unknown; // JSON Tiptap
   body: unknown; // JSON Tiptap
   offerings: string[];
   cover: PublicMedia | null;
@@ -113,9 +134,12 @@ export interface PublicArticle {
 export interface PageItem {
   tag?: string | null;
   title: string;
-  description?: string | null;
+  description?: unknown;
   label?: string | null;
   href?: string | null;
+  youtubeLink?: string | null;
+  image?: PublicMedia | null;
+  document?: PublicMedia | null;
 }
 
 export interface PageBody {

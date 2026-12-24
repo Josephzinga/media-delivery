@@ -18,3 +18,8 @@ export const IMAGE_EXTENSIONS: Record<(typeof IMAGE_MIME_TYPES)[number], string>
     'image/avif': '.avif',
     'image/gif': '.gif',
   };
+
+/** Taille maximale d'un document PDF joint à une page (20 Mo). */
+export const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024;
+
+export const DOCUMENT_MIME_TYPES = ['application/pdf'] as const;

@@ -1,35 +1,62 @@
+import { cn } from "cn";
+
 export function SectionHeading({
   eyebrow,
   title,
   description,
   href,
+  variant = "default",
 }: {
   eyebrow?: string;
   title: string;
   description?: string | null;
   href?: string;
+  variant?: "default" | "dark";
 }) {
+  const isDark = variant === "dark";
+
   return (
-    <div className="mb-7 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+    <div className="mb-10 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1 text-sm font-bold uppercase tracking-widest text-green">
+          <p
+            className={cn(
+              "mb-3 text-xs font-bold uppercase tracking-[0.2em]",
+              isDark ? "text-yellow" : "text-green",
+            )}
+          >
             {eyebrow}
           </p>
         )}
-        <h2 className="font-display text-2xl font-black uppercase leading-tight md:text-3xl">
+
+        <h2
+          className={cn(
+            "max-w-3xl font-montserrat! text-3xl font-black uppercase leading-[1.1] md:text-5xl",
+            isDark ? "text-white" : "text-ink",
+          )}
+        >
           {title}
         </h2>
-        {description ? (
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted md:text-base">
+
+        {description && (
+          <p
+            className={cn(
+              "mt-4 max-w-2xl text-sm leading-relaxed md:text-base",
+              isDark ? "text-white/60" : "text-gray-600",
+            )}
+          >
             {description}
           </p>
-        ) : null}
+        )}
       </div>
+
       {href && (
         <a
           href={href}
-          className="shrink-0 text-sm font-bold uppercase text-green underline-offset-4 hover:underline"
+          className={cn(
+            "shrink-0 text-sm font-bold uppercase underline-offset-4 hover:underline",
+            isDark ? "text-yellow" : "text-green",
+          )}
         >
           Tout voir →
         </a>

@@ -17,7 +17,7 @@ import { SettingsForm } from "./settings-form";
 
 export function SettingsManager() {
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["cms-settings"],
     queryFn: getCmsSettings,
   });
@@ -29,7 +29,12 @@ export function SettingsManager() {
         <AlertTitle>Impossible de charger les paramètres</AlertTitle>
         <AlertDescription>
           <p>Vérifiez la connexion à l’API puis réessayez.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+          >
             Réessayer
           </Button>
         </AlertDescription>
@@ -37,7 +42,7 @@ export function SettingsManager() {
     );
   }
 
-  if (isLoading || !data) {
+  if (isPending || !data) {
     return (
       <Card>
         <CardHeader>

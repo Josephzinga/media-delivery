@@ -20,6 +20,7 @@ const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif";
 interface LogoUploadProps {
   value: PublicMedia | null;
   alt?: string;
+  label?: string;
   onChange: (media: PublicMedia | null) => void;
   disabled?: boolean;
 }
@@ -56,6 +57,7 @@ function translateValidationError(message: string): string {
 export function LogoUpload({
   value,
   alt = "Logo",
+  label = "Logo de l’agence",
   onChange,
   disabled,
 }: LogoUploadProps) {
@@ -170,7 +172,7 @@ export function LogoUpload({
         </div>
 
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-sm font-medium">Logo de l’agence</p>
+          <p className="text-sm font-medium">{label}</p>
           <p className="text-muted-foreground text-xs">
             JPG, PNG, WebP, AVIF ou GIF · 5 Mo maximum.
           </p>

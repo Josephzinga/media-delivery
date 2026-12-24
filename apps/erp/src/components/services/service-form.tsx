@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { isAxiosError } from "axios";
 import {
   ServiceEditorSchema,
+  textToRichTextDoc,
   type CmsService,
   type PublicMedia,
 } from "@scom/shared";
@@ -27,7 +28,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/rich-text-editor";
 import { api } from "@/lib/axios";
 import { toast } from "@/components/ui/toast";
 import { ServiceCoverUpload } from "./service-cover-upload";
@@ -70,7 +71,8 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
       title: service?.title ?? "",
       slug: service?.slug,
       tagline: service?.tagline ?? "",
-      summary: service?.summary ?? "",
+      summary: service?.summary ?? null,
+      body: service?.body ?? null,
       offerings: service?.offerings ?? [],
       coverId: service?.coverId ?? null,
       sortOrder: service?.sortOrder ?? 0,
@@ -84,10 +86,22 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
     const endpoint = service ? `/cms/services/${service.id}` : "/cms/services";
     setSubmitError(null);
 
+    const payload = {
+      ...values,
+      summary:
+        typeof values.summary === "string"
+          ? textToRichTextDoc(values.summary)
+          : (values.summary ?? null),
+      body:
+        typeof values.body === "string"
+          ? textToRichTextDoc(values.body)
+          : (values.body ?? null),
+    };
+
     try {
       const request = service
-        ? api.put(endpoint, values)
-        : api.post(endpoint, values);
+        ? api.put(endpoint, payload)
+        : api.post(endpoint, payload);
 
       await toast.promise(request, {
         loading: service ? "Mise à jour en cours…" : "Création en cours…",
@@ -193,20 +207,47 @@ export function ServiceForm({ service, onCancel, onSaved }: ServiceFormProps) {
             <FieldError id="service-tagline-error" errors={[errors.tagline]} />
           </Field>
 
-          <Field data-invalid={Boolean(errors.summary)}>
-            <FieldLabel htmlFor="service-summary">Résumé</FieldLabel>
-            <Textarea
-              id="service-summary"
-              rows={4}
-              placeholder="Décrivez l’offre en quelques lignes."
-              aria-invalid={Boolean(errors.summary)}
-              aria-describedby={
-                errors.summary ? "service-summary-error" : undefined
-              }
-              {...register("summary")}
-            />
-            <FieldError id="service-summary-error" errors={[errors.summary]} />
-          </Field>
+          <Controller
+            name="summary"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Résumé</FieldLabel>
+                <RichTextEditor
+                  mode="json"
+                  value={field.value ?? null}
+                  onChange={(doc) =>
+                    field.onChange(doc as ServiceEditorSchema["summary"])
+                  }
+                />
+                <FieldDescription>
+                  Affiché en tête du corps de la page du service.
+                </FieldDescription>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="body"
+            control={control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Présentation</FieldLabel>
+                <RichTextEditor
+                  mode="json"
+                  value={field.value ?? null}
+                  onChange={(doc) =>
+                    field.onChange(doc as ServiceEditorSchema["body"])
+                  }
+                />
+                <FieldDescription>
+                  Contenu principal affiché dans le corps de la page du service.
+                </FieldDescription>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
 
           <Field>
             <FieldLabel>Image de couverture</FieldLabel>

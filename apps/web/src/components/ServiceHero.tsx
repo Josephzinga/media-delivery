@@ -63,7 +63,11 @@ export function ServiceHero({
       tl.fromTo(
         imageWrap,
         { clipPath: "inset(0% 0% 0% 100%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: 0.75, ease: "power4.inOut" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: 0.75,
+          ease: "power4.inOut",
+        },
         0,
       )
         .fromTo(
@@ -125,7 +129,7 @@ export function ServiceHero({
   return (
     <section
       ref={root}
-      className="relative isolate flex min-h-screen w-full items-center overflow-hidden bg-green pt-8 text-white"
+      className="hero-under-nav relative isolate flex min-h-[calc(100%-50px)] w-full items-center overflow-hidden bg-green pt-8 text-white"
     >
       {/* ===== IMAGE (couverture du service ou visuel de repli) ===== */}
       <div
@@ -186,7 +190,7 @@ export function ServiceHero({
         </div>
 
         {/* Titre : révélation mot par mot via masque */}
-        <h1 className="max-w-[760px] font-display text-[2.4rem] font-black uppercase leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
+        <h1 className="max-w-[760px] font-montserrat! text-[2.4rem] font-black uppercase leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
           {words.map((word, i) => (
             <span
               key={`${word}-${i}`}
@@ -200,16 +204,16 @@ export function ServiceHero({
           ))}
         </h1>
 
-        {/* Accroche / résumé */}
-        {(service.tagline || service.summary) && (
+        {/* Accroche (le résumé et la présentation sont dans le corps de la page) */}
+        {service.tagline ? (
           <p
             data-hero="reveal"
             className="mt-6 max-w-xl font-lato text-base leading-relaxed text-white/85 md:text-lg lg:text-xl"
             style={REVEAL_STYLE}
           >
-            {service.tagline ?? service.summary}
+            {service.tagline}
           </p>
-        )}
+        ) : null}
 
         {/* Actions */}
         <div className="mt-9 flex flex-wrap gap-4">

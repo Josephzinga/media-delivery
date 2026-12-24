@@ -1,14 +1,6 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   cmsTenderSchema,
-  publicMediaVariantsSchema,
   publicTenderSchema,
   type CmsTender,
   type PublicTender,
@@ -17,17 +9,7 @@ import {
 } from '@scom/shared';
 import { Prisma } from '../../../prisma/db/generated/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
-
-interface MediaRecord {
-  id: string;
-  key: string;
-  kind: string;
-  mime: string;
-  width: number | null;
-  height: number | null;
-  alt: string | null;
-  variants: unknown;
-}
+import { CmsHelper, type MediaRecord } from '../helpers/cms-helper.js';
 
 interface TenderAttachmentRecord {
   mediaId: string;
@@ -70,11 +52,9 @@ const VISIBLE_STATUSES = ['OPEN', 'CLOSED'] as const;
 
 @Injectable()
 export class TenderService {
-  private readonly logger = new Logger(TenderService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly configService: ConfigService,
+    private readonly helper: CmsHelper,
   ) {}
 
   async listTenders(): Promise<CmsTender[]> {
@@ -99,7 +79,11 @@ export class TenderService {
   async createTender(input: TenderFormSchema): Promise<CmsTender> {
     const slug =
       input.slug?.trim() ||
-      (await this.findAvailableSlug(this.slugify(input.title)));
+      (await this.helper.findAvailableSlug(
+        this.helper.slugify(input.title),
+        (s) => this.prisma.tender.findUnique({ where: { slug: s } }),
+        'appel-doffres',
+      ));
     await this.assertMediaIdsExist(input.attachments);
 
     try {
@@ -116,10 +100,12 @@ export class TenderService {
         },
       });
 
-      await this.revalidate('tenders');
+      await this.helper.revalidate('tenders');
       return this.getTender(tender.id);
     } catch (error) {
-      throw this.toHttpException(error);
+      throw this.helper.toHttpException(error, {
+        coverMessage: 'Un des médias joints est invalide.',
+      });
     }
   }
 
@@ -129,7 +115,9 @@ export class TenderService {
 
     const requestedSlug = input.slug?.trim();
     if (requestedSlug && requestedSlug !== existing.slug) {
-      await this.assertSlugAvailable(requestedSlug);
+      await this.helper.assertSlugAvailable(requestedSlug, (s) =>
+        this.prisma.tender.findUnique({ where: { slug: s } }),
+      );
     }
     await this.assertMediaIdsExist(input.attachments);
 
@@ -151,22 +139,26 @@ export class TenderService {
         });
       });
 
-      await this.revalidate('tenders');
+      await this.helper.revalidate('tenders');
       return this.getTender(id);
     } catch (error) {
-      throw this.toHttpException(error);
+      throw this.helper.toHttpException(error, {
+        coverMessage: 'Un des médias joints est invalide.',
+      });
     }
   }
 
   async deleteTender(id: string): Promise<void> {
     try {
       await this.prisma.tender.delete({ where: { id } });
-      await this.revalidate('tenders');
+      await this.helper.revalidate('tenders');
     } catch (error) {
-      if (this.hasPrismaCode(error, 'P2025')) {
+      if (this.helper.hasPrismaCode(error, 'P2025')) {
         throw new NotFoundException('Appel d’offres introuvable.');
       }
-      throw this.toHttpException(error);
+      throw this.helper.toHttpException(error, {
+        coverMessage: 'Un des médias joints est invalide.',
+      });
     }
   }
 
@@ -285,7 +277,7 @@ export class TenderService {
       attachments: tender.attachments.map((attachment) => ({
         mediaId: attachment.mediaId,
         label: attachment.label,
-        media: this.toPublicMedia(attachment.media),
+        media: this.helper.toPublicMedia(attachment.media),
       })),
       createdAt: tender.createdAt.toISOString(),
       updatedAt: tender.updatedAt.toISOString(),
@@ -311,43 +303,14 @@ export class TenderService {
       contactPhone: tender.contactPhone,
       attachments: tender.attachments.map((attachment) => ({
         label: attachment?.label,
-        media: this.toPublicMedia(attachment?.media),
+        media: this.helper.toPublicMedia(attachment?.media),
         mediaId: attachment.mediaId,
       })),
       publishedAt: tender.publishAt?.toISOString() ?? null,
     });
   }
 
-  private toPublicMedia(media: MediaRecord) {
-    const variants = publicMediaVariantsSchema.safeParse(media.variants);
-
-    return {
-      id: media.id,
-      url: this.toPublicMediaUrl(media.key),
-      kind: this.parseMediaKind(media.kind),
-      mime: media.mime,
-      width: media.width,
-      height: media.height,
-      alt: media.alt,
-      variants: variants.success ? variants.data : null,
-    };
-  }
-
-  private parseMediaKind(kind: string) {
-    if (kind === 'IMAGE' || kind === 'VIDEO' || kind === 'DOCUMENT')
-      return kind;
-    throw new BadRequestException('Le type de média joint est invalide.');
-  }
-
-  private toPublicMediaUrl(key: string): string {
-    if (/^https?:\/\//i.test(key) || key.startsWith('/')) return key;
-
-    const baseUrl = this.configService
-      .getOrThrow<string>('MEDIA_PUBLIC_URL')
-      .replace(/\/$/, '');
-    return `${baseUrl}/${key.replace(/^\/+/, '')}`;
-  }
-
+  /** Vérifie que tous les médias joints existent avant écriture. */
   private async assertMediaIdsExist(
     attachments: { mediaId: string }[],
   ): Promise<void> {
@@ -357,98 +320,6 @@ export class TenderService {
     const count = await this.prisma.media.count({ where: { id: { in: ids } } });
     if (count !== ids.length) {
       throw new BadRequestException('Un des médias joints est introuvable.');
-    }
-  }
-
-  private slugify(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 160);
-  }
-
-  private async findAvailableSlug(base: string): Promise<string> {
-    const normalizedBase = base || 'appel-doffres';
-    let candidate = normalizedBase;
-    let suffix = 2;
-
-    while (
-      await this.prisma.tender.findUnique({ where: { slug: candidate } })
-    ) {
-      candidate = `${normalizedBase}-${suffix}`;
-      suffix += 1;
-    }
-
-    return candidate;
-  }
-
-  private async assertSlugAvailable(slug: string): Promise<void> {
-    const existing = await this.prisma.tender.findUnique({ where: { slug } });
-    if (existing) throw new ConflictException('Ce slug est déjà utilisé.');
-  }
-
-  private toHttpException(error: unknown): Error {
-    if (
-      error instanceof BadRequestException ||
-      error instanceof ConflictException ||
-      error instanceof NotFoundException
-    ) {
-      return error;
-    }
-
-    if (this.hasPrismaCode(error, 'P2002')) {
-      return new ConflictException('Ce slug est déjà utilisé.');
-    }
-
-    if (this.hasPrismaCode(error, 'P2003')) {
-      return new BadRequestException('Un des médias joints est invalide.');
-    }
-
-    return error instanceof Error
-      ? error
-      : new Error('Échec de l’opération sur l’appel d’offres.');
-  }
-
-  private hasPrismaCode(
-    error: unknown,
-    code: string,
-  ): error is { code: string } {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === code
-    );
-  }
-
-  private async revalidate(tag: string): Promise<void> {
-    const secret = this.configService.get<string>('REVALIDATE_SECRET');
-    if (!secret) return;
-
-    try {
-      const response = await fetch(
-        this.configService.getOrThrow<string>('PUBLIC_REVALIDATE_URL'),
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ secret, tag }),
-        },
-      );
-
-      if (!response.ok) {
-        this.logger.warn(
-          `La revalidation du tag « ${tag} » a échoué avec le statut ${response.status}.`,
-        );
-      }
-    } catch (error) {
-      this.logger.warn(
-        `La revalidation du tag « ${tag} » est indisponible : ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
     }
   }
 }

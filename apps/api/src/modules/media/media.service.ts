@@ -9,14 +9,17 @@ import {
   mediaKindSchema,
   publicMediaSchema,
   publicMediaVariantsSchema,
+  slugSchema,
   type PublicMedia,
 } from '@scom/shared';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
+  DOCUMENT_MIME_TYPES,
   IMAGE_EXTENSIONS,
   IMAGE_MIME_TYPES,
+  MAX_DOCUMENT_SIZE,
   MAX_IMAGE_SIZE,
 } from './media.constants.js';
 import { Client } from 'minio';
@@ -92,6 +95,64 @@ export class MediaService {
     }
   }
 
+  /**
+   * Média d'un élément de page : stocké dans le bucket sous `slug/mediaId`
+   * (sans extension, le type MIME est conservé en base et dans les métadonnées).
+   */
+  async uploadPageMedia(
+    slug: string,
+    file: Express.Multer.File | undefined,
+    alt?: string,
+  ): Promise<PublicMedia> {
+    const validSlug = slugSchema.parse(slug);
+    if (!file) {
+      throw new BadRequestException('Aucun fichier n’a été reçu.');
+    }
+
+    const isImage = this.isSupportedImageMime(file.mimetype);
+    const isDocument = (DOCUMENT_MIME_TYPES as readonly string[]).includes(
+      file.mimetype,
+    );
+    if (!isImage && !isDocument) {
+      throw new BadRequestException(
+        'Format non pris en charge. Utilisez une image JPG, PNG, WebP, AVIF, GIF ou un PDF.',
+      );
+    }
+
+    const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
+    if (file.size > maxSize) {
+      throw new BadRequestException(
+        `Le fichier dépasse la taille maximale de ${isImage ? 5 : 20} Mo.`,
+      );
+    }
+
+    const mediaId = randomUUID();
+    const key = `${validSlug}/${mediaId}`;
+    const bucket = this.getBucket();
+
+    await this.ensureBucket(bucket);
+    await this.minio.putObject(bucket, key, file.buffer, file.size, {
+      'Content-Type': file.mimetype,
+    });
+
+    try {
+      const media = await this.prisma.media.create({
+        data: {
+          key,
+          kind: isImage ? 'IMAGE' : 'DOCUMENT',
+          mime: file.mimetype,
+          size: file.size,
+          alt: alt?.trim() || null,
+          isPublic: true,
+        },
+      });
+      return this.toPublicMedia(media);
+    } catch (error) {
+      await this.minio.removeObject(bucket, key).catch(() => undefined);
+      throw error;
+    }
+  }
+
   async updateAlt(id: string, alt?: string): Promise<PublicMedia> {
     const normalizedAlt = alt?.trim() || null;
 
@@ -110,7 +171,11 @@ export class MediaService {
     stream: Readable;
     stat: { size: number; metaData: Record<string, string> };
   }> {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(key)) {
+    if (
+      !/^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(key) ||
+      key.includes('..') ||
+      key.endsWith('/')
+    ) {
       throw new NotFoundException('Média introuvable.');
     }
 

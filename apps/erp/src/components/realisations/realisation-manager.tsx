@@ -96,6 +96,7 @@ export function RealisationManager() {
     <div className="flex flex-col gap-6">
       <HeaderSection
         title="Réalisations"
+        onButtonClick={() => openCreateForm()}
         description="Gérez les réalisations publiées sur le site public."
         buttonText=" Nouvelle réalisation"
       />
@@ -107,14 +108,14 @@ export function RealisationManager() {
         </Alert>
       ) : null}
 
-      {isCreating || editingRealisation ? (
+      {(isCreating || editingRealisation) && (
         <RealisationForm
           key={editingRealisation?.id ?? "new"}
           realisation={editingRealisation}
           onCancel={closeForm}
           onSaved={handleSaved}
         />
-      ) : null}
+      )}
 
       <Card>
         <CardHeader>

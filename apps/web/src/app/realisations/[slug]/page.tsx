@@ -73,9 +73,9 @@ export default async function RealisationDetailPage({ params }: { params: Promis
         </div>
       )}
 
-      {realisation.gallery.length > 0 && (
+      {(realisation.gallery?.length ?? 0) > 0 && (
         <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3">
-          {realisation.gallery.map((media) => (
+          {(realisation.gallery ?? []).map((media) => (
             <div key={media.id} className="relative aspect-square overflow-hidden rounded-lg">
               <Image
                 src={media.url}

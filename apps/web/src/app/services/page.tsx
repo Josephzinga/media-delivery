@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/api";
 import type { PublicService } from "@/lib/types";
 import { ServiceCard } from "@/components/ServiceCard";
-import { EmptyState } from "@/components/EmptyState";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { FALLBACK_SERVICES } from "@/lib/service-fallback";
 
 export const metadata: Metadata = {
   title: "Nos domaines d’expertise",
@@ -15,9 +15,10 @@ export default async function ServicesPage() {
   const services = await apiGet<PublicService[]>("/public/services", [
     "services",
   ]);
+  const list = services?.length ? services : FALLBACK_SERVICES;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10 pt-25">
+    <div className="mx-auto max-w-6xl px-4 pb-10">
       <p className="mb-1 text-sm font-bold uppercase tracking-widest text-green">
         Domaines d’expertise
       </p>
@@ -28,15 +29,11 @@ export default async function ServicesPage() {
         Huit expertises complémentaires pour couvrir l’ensemble de vos besoins
         en communication et production multimédia.
       </p>
-      {services && services.length > 0 ? (
-        <ScrollReveal className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
-          {services.map((service, i) => (
-            <ServiceCard key={service.id} service={service} index={i} />
-          ))}
-        </ScrollReveal>
-      ) : (
-        <EmptyState title="Domaines en cours de publication" />
-      )}
+      <ScrollReveal className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        {list.map((service, i) => (
+          <ServiceCard key={service.id} service={service} index={i} />
+        ))}
+      </ScrollReveal>
     </div>
   );
 }

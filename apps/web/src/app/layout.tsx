@@ -62,7 +62,7 @@ export default async function RootLayout({
           }}
         />
         <NavBar />
-        <main className="min-h-[60vh]">{children}</main>
+        <main className="w-full">{children}</main>
         <Footer settings={settings} />
         <WhatsAppButton settings={settings} />
       </body>

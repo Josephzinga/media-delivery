@@ -28,22 +28,15 @@ import { getCmsTenders, type CmsTender } from "@/lib/tenders";
 import { TenderForm } from "./tender-form";
 import { TenderTable } from "./tender-table";
 import HeaderSection from "@/components/cms/header-section";
+import { getAxiosErrorMessage } from "@/lib/error-messge";
 
 const EMPTY_TENDERS: CmsTender[] = [];
 
 function getErrorMessage(error: unknown): string {
-  if (isAxiosError(error)) {
-    const payload = error.response?.data;
-    if (typeof payload === "object" && payload !== null && "message" in payload) {
-      const message = payload.message;
-      if (Array.isArray(message)) return message.join(" ");
-      if (typeof message === "string") return message;
-    }
-    if (error.code === "ERR_NETWORK") {
-      return "Impossible de joindre le serveur.";
-    }
-  }
-  return "La suppression de l’appel d’offres a échoué.";
+  return (
+    getAxiosErrorMessage(error) ||
+    "La suppression de l’appel d’offres a échoué."
+  );
 }
 
 export function TenderManager() {
@@ -97,13 +90,12 @@ export function TenderManager() {
 
   return (
     <div className="flex flex-col gap-6">
-
-        <HeaderSection
-          title=" Appels d’offres"
-          description="  Gérez les appels d’offres et les appels à candidatures publiés sur le site public."
-          buttonText="Nouvel appel d’offres"
-        />
-
+      <HeaderSection
+        onButtonClick={() => openCreateForm()}
+        title="Appels d’offres"
+        description=" Gérez les appels d’offres et les appels à candidatures publiés sur le site public."
+        buttonText="Nouvel appel d’offres"
+      />
 
       {deleteError ? (
         <Alert variant="destructive">
@@ -126,7 +118,8 @@ export function TenderManager() {
         <CardHeader>
           <CardTitle>Appels d’offres enregistrés</CardTitle>
           <CardDescription>
-            {tenders.length} appel{tenders.length > 1 ? "s" : ""} d’offres au total.
+            {tenders.length} appel{tenders.length > 1 ? "s" : ""} d’offres au
+            total.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -157,7 +150,8 @@ export function TenderManager() {
             <AlertDialogTitle>Supprimer cet appel d’offres ?</AlertDialogTitle>
             <AlertDialogDescription>
               « {tenderToDelete?.title} » sera définitivement supprimé du site
-              public, ainsi que ses pièces jointes. Cette action est irréversible.
+              public, ainsi que ses pièces jointes. Cette action est
+              irréversible.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

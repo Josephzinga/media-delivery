@@ -1,4 +1,20 @@
-import type { PublicPage, PublicSettings } from "./types";
+import type { PublicMedia, PublicPage, PublicSettings } from "./types";
+
+const textToDoc = (text: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+
+const fallbackMedia = (url: string): PublicMedia => ({
+  id: `fallback-${url}`,
+  url,
+  kind: "IMAGE",
+  mime: "image/jpeg",
+  width: null,
+  height: null,
+  alt: null,
+  variants: null,
+});
 
 /**
  * Fallbacks : le site reste présentable même si l'API est down.
@@ -11,7 +27,23 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   slogan: "Au cœur de votre visibilité",
   shortPresentation:
     "SCOM accompagne les entreprises, institutions, ONG, artistes et organisations dans la conception, la production et la diffusion de solutions de communication créatives et performantes.",
-  about: null,
+  about: textToDoc(
+    "SCOM est une agence de communication et de production multimédia basée à Bamako, au Mali. Nous accompagnons institutions et entreprises sur le digital, l’audiovisuel, la culture et l’événementiel.",
+  ),
+  whyUs: [
+    "Une équipe jeune, dynamique et créative",
+    "Une expertise multidisciplinaire en communication et production multimédia",
+    "Une parfaite connaissance du marché malien et des standards internationaux",
+    "Un matériel audiovisuel professionnel et adapté à tous types de projets",
+    "Un accompagnement personnalisé et orienté résultats",
+    "Le respect des délais et des engagements",
+    "Des tarifs compétitifs et accessibles",
+  ],
+  aboutDetails: {
+    values: [],
+    team: [],
+    keyFigures: [],
+  },
   home: {
     services: {
       eyebrow: "Ce que nous faisons",
@@ -50,6 +82,9 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   address: "Kalaban Coura, Rue 152, Porte 500 – Bamako, Mali",
   rccm: "MA.BKO.2022.B.1621",
   whatsapp: "22378735318",
+  city: "Bamako",
+  openingHours: "Lundi – Vendredi : 08h00 – 18h00",
+  ninea: null,
   socials: {
     facebook: "https://www.facebook.com/SCOMAGENCE",
     tiktok: null,
@@ -92,20 +127,36 @@ export const DEFAULT_PAGES: PublicPage[] = [
         {
           tag: "Podcast & échanges",
           title: "SCOM KIBARU",
-          description:
+          description: textToDoc(
             "Une émission de rencontres et de conversations avec des personnalités inspirantes, pour partager des parcours, des expériences et des idées.",
+          ),
+          image: fallbackMedia("/images/portrait-man-working-as-engineer.jpg"),
+          document: null,
+          youtubeLink: null,
         },
         {
           tag: "Culture urbaine",
           title: "Ligue de Freestyle",
-          description:
+          description: textToDoc(
             "Une émission dédiée à l’expression, au talent et à la compétition autour du freestyle.",
+          ),
+          image: fallbackMedia(
+            "/images/team-leader-online-videocall-with-workers-using-mobile-phone.jpg",
+          ),
+          document: null,
+          youtubeLink: null,
         },
         {
           tag: "Autres productions",
           title: "Nos autres émissions",
-          description:
+          description: textToDoc(
             "Retrouvez les programmes audiovisuels produits et présentés par SCOM, leurs épisodes et leurs temps forts.",
+          ),
+          image: fallbackMedia(
+            "/images/table-with-content-creator-stuff-camera-microphone-tripod-headphones-working-from-home.jpg",
+          ),
+          document: null,
+          youtubeLink: null,
         },
       ],
     },

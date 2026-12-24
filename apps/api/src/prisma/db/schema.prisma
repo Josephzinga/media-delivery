@@ -127,7 +127,7 @@ model Service {
   slug          String         @unique
   title         String
   tagline       String?
-  summary       String?
+  summary       Json?
   body          Json?
   offerings     String[]
   coverId       String?

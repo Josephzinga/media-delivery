@@ -6,16 +6,13 @@ export class User {
   id!: string;
 
   @Field({ nullable: true })
-  email: string;
-
-  @Field({ nullable: true })
-  phone: string;
+  email!: string;
 
   @Field()
   name!: string;
 
   @Field({ nullable: true })
-  avatarUrl?: string;
+  avatarUrl: string = '';
 
   @Field()
   isActive: boolean = false;

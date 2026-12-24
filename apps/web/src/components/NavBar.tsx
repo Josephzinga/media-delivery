@@ -61,7 +61,7 @@ export function NavBar({ activeHref }: { activeHref?: string }) {
 
         <div className="pointer-events-auto hidden lg:block">
           <PrimaryButton className="px-1" size="sm" href="/devis">
-            Demander un devis
+           Parlons de votre projet
           </PrimaryButton>
         </div>
       </div>

@@ -1,6 +1,5 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+
 
 @custom-variant dark (&:is(.dark *));
 
@@ -15,7 +14,6 @@
   --color-muted: #5d6b60;
   --font-montserrat:
     var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-poppins: var(--font-poppins);
   --font-heading: var(--font-heading);
   --font-instrument: var(--font-instrument);
@@ -195,4 +193,28 @@ main {
 
 .hero-under-nav {
   margin-top: calc(-1 * var(--nav-offset));
+}
+
+/* Défilement horizontal continu des cartes d'émissions (deux jeux identiques). */
+@keyframes emissions-loop {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.emissions-loop {
+  animation: emissions-loop 30s linear infinite;
+}
+
+.emissions-loop:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emissions-loop {
+    animation: none;
+  }
 }

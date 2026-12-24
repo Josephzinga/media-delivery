@@ -27,14 +27,18 @@ import { api } from "@/lib/axios";
 import { getCmsPages } from "@/lib/pages";
 import HeaderSection from "@/components/cms/header-section";
 import PageDataTable from "./data-table";
-import { PageForm } from "./page-form";
+import { PageForm } from "@/components/pages/page-form";
 
 const EMPTY_PAGES: CmsPage[] = [];
 
 function getErrorMessage(error: unknown): string {
   if (isAxiosError(error)) {
     const payload = error.response?.data;
-    if (typeof payload === "object" && payload !== null && "message" in payload) {
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload
+    ) {
       const message = payload.message;
       if (Array.isArray(message)) return message.join(" ");
       if (typeof message === "string") return message;
@@ -53,7 +57,6 @@ export function PageManager() {
     queryFn: getCmsPages,
   });
   const pages = data ?? EMPTY_PAGES;
-
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);

@@ -16,7 +16,7 @@ import type { PublicMedia } from '@scom/shared';
 import type { Response } from 'express';
 import multer from 'multer';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
-import { MAX_IMAGE_SIZE } from './media.constants.js';
+import { MAX_DOCUMENT_SIZE, MAX_IMAGE_SIZE } from './media.constants.js';
 import { MediaService } from './media.service.js';
 
 @Controller('cms/media')
@@ -38,6 +38,21 @@ export class MediaController {
     return this.mediaService.uploadImage(file, alt);
   }
 
+  @Post('pages/:slug/media')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.memoryStorage(),
+      limits: { fileSize: MAX_DOCUMENT_SIZE, files: 1 },
+    }),
+  )
+  uploadPageMedia(
+    @Param('slug') slug: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('alt') alt?: string,
+  ): Promise<PublicMedia> {
+    return this.mediaService.uploadPageMedia(slug, file, alt);
+  }
+
   @Patch(':id/alt')
   updateAlt(
     @Param('id') id: string,
@@ -55,6 +70,23 @@ export class PublicMediaController {
   async getMedia(
     @Param('key') key: string,
     @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    return this.serveMedia(key, response);
+  }
+
+  /** Clés imbriquées `slug/mediaId` servies sous /media/slug/mediaId. */
+  @Get('*splat')
+  async getMediaByPath(
+    @Param('splat') splat: string | string[] | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const key = Array.isArray(splat) ? splat.join('/') : (splat ?? '');
+    return this.serveMedia(key, response);
+  }
+
+  private async serveMedia(
+    key: string,
+    response: Response,
   ): Promise<StreamableFile> {
     const { stream, stat } = await this.mediaService.getObject(key);
     const contentType = stat.metaData['content-type'] ?? 'application/octet-stream';

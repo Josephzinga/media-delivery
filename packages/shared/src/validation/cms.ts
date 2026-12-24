@@ -52,6 +52,24 @@ export const richTextDocumentSchema = z.object({
 });
 export type RichTextDocument = z.infer<typeof richTextDocumentSchema>;
 
+/** Convertit un texte brut en document Tiptap (migration des anciens champs). */
+export function textToRichTextDoc(
+  value: string | null | undefined,
+): RichTextDocument | null {
+  const lines = (value ?? "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  return {
+    type: "doc",
+    content: lines.map((line) => ({
+      type: "paragraph",
+      content: [{ type: "text", text: line }],
+    })),
+  };
+}
+
 const homeSectionSchema = z.object({
   eyebrow: z.string().trim().max(80).nullable().default(null),
   title: z.string().trim().max(160).nullable().default(null),
@@ -73,6 +91,39 @@ export const homeContentSchema = z.object({
   cta: homeSectionSchema.default(EMPTY_HOME_SECTION),
 });
 export type HomeContent = z.infer<typeof homeContentSchema>;
+
+const aboutValueSchema = z.object({
+  title: z.string().trim().min(1, "Le titre est requis.").max(160),
+  description: z
+    .string()
+    .trim()
+    .max(600, "La description ne peut pas dépasser 600 caractères.")
+    .nullable()
+    .default(null),
+});
+
+const aboutKeyFigureSchema = z.object({
+  value: z.string().trim().min(1, "La valeur est requise.").max(60),
+  label: z.string().trim().min(1, "Le libellé est requis.").max(120),
+});
+
+const aboutTeamItemSchema = z.object({
+  photo: publicMediaSchema.nullable().default(null),
+  description: z
+    .string()
+    .trim()
+    .max(1000, "La description ne peut pas dépasser 1000 caractères.")
+    .nullable()
+    .default(null),
+});
+
+/** Contenus complémentaires de la page « À propos ». */
+export const aboutContentSchema = z.object({
+  values: z.array(aboutValueSchema).max(12).default([]),
+  team: z.array(aboutTeamItemSchema).max(8).default([]),
+  keyFigures: z.array(aboutKeyFigureSchema).max(8).default([]),
+});
+export type AboutContent = z.infer<typeof aboutContentSchema>;
 
 export const publicSettingsSchema = z.object({
   logo: publicMediaSchema.nullable().default(null),
@@ -99,12 +150,23 @@ export const publicSettingsSchema = z.object({
     articles: EMPTY_HOME_SECTION,
     cta: EMPTY_HOME_SECTION,
   }),
-  about: z
-    .string()
-    .trim()
-    .max(4000, "La présentation ne peut pas dépasser 4000 caractères.")
+  about: richTextDocumentSchema.nullable().default(null),
+  whyUs: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Un élément ne peut pas être vide.")
+        .max(200, "Un élément ne peut pas dépasser 200 caractères."),
+    )
+    .max(10, "Vous ne pouvez pas ajouter plus de 10 points.")
     .nullable()
     .default(null),
+  aboutDetails: aboutContentSchema.default({
+    values: [],
+    team: [],
+    keyFigures: [],
+  }),
   phones: z
     .array(
       z
@@ -132,6 +194,24 @@ export const publicSettingsSchema = z.object({
     .string()
     .trim()
     .max(50, "Le numéro WhatsApp ne peut pas dépasser 50 caractères.")
+    .nullable()
+    .default(null),
+  city: z
+    .string()
+    .trim()
+    .max(120, "La ville ne peut pas dépasser 120 caractères.")
+    .nullable()
+    .default(null),
+  openingHours: z
+    .string()
+    .trim()
+    .max(200, "Les horaires ne peuvent pas dépasser 200 caractères.")
+    .nullable()
+    .default(null),
+  ninea: z
+    .string()
+    .trim()
+    .max(100, "Le NINEA ne peut pas dépasser 100 caractères.")
     .nullable()
     .default(null),
   socials: z.object({
@@ -175,8 +255,23 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings =
     agencyName: "SCOM",
     slogan: "Au cœur de votre visibilité",
     shortPresentation: null,
-    about:
+    about: textToRichTextDoc(
       "SCOM est une agence de communication globale basée à Bamako, au Mali. Nous accompagnons institutions et entreprises sur le digital, l'audiovisuel, la culture et l'événementiel.",
+    ),
+    whyUs: [
+      "Une équipe jeune, dynamique et créative",
+      "Une expertise multidisciplinaire en communication et production multimédia",
+      "Une parfaite connaissance du marché malien et des standards internationaux",
+      "Un matériel audiovisuel professionnel et adapté à tous types de projets",
+      "Un accompagnement personnalisé et orienté résultats",
+      "Le respect des délais et des engagements",
+      "Des tarifs compétitifs et accessibles",
+    ],
+    aboutDetails: {
+      values: [],
+      team: [],
+      keyFigures: [],
+    },
     home: {
       services: {
         eyebrow: "Ce que nous faisons",
@@ -214,6 +309,9 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings =
     address: "Kalaban Coura, Rue 152, Porte 500 – Bamako, Mali",
     rccm: "MA.BKO.2022.B.1621",
     whatsapp: "22378735318",
+    city: "Bamako",
+    openingHours: "Lundi – Vendredi : 08h00 – 18h00",
+    ninea: null,
     socials: {
       facebook: "https://www.facebook.com/SCOMAGENCE",
       tiktok: null,
@@ -250,11 +348,7 @@ const ServiceFieldsSchema = z.object({
     .trim()
     .max(200, "L'accroche ne peut pas dépasser 200 caractères.")
     .optional(),
-  summary: z
-    .string()
-    .trim()
-    .max(1000, "Le résumé ne peut pas dépasser 1000 caractères.")
-    .optional(),
+  summary: richTextDocumentSchema.nullish(),
   body: richTextDocumentSchema.nullish(),
   offerings: z
     .array(
@@ -317,9 +411,8 @@ export const ServiceFormSchema =
 export type ServiceFormSchema = z.infer<typeof ServiceFormSchema>;
 
 /** Variante du contrat Service pour le formulaire ERP (média de couverture inclus). */
-export const ServiceEditorSchema = ServiceFieldsSchema.omit({
-  body: true,
-}).superRefine(validateServiceDates);
+export const ServiceEditorSchema =
+  ServiceFieldsSchema.superRefine(validateServiceDates);
 
 export type ServiceEditorSchema = z.infer<typeof ServiceEditorSchema>;
 
@@ -331,7 +424,7 @@ export const publicServiceSchema = z.object({
     .min(1, "Le titre du service est requis.")
     .max(160, "Le titre du service ne peut pas dépasser 160 caractères."),
   tagline: z.string().nullable(),
-  summary: z.string().nullable(),
+  summary: richTextDocumentSchema.nullable(),
   body: z.unknown().nullable(),
   offerings: z
     .array(z.string())
@@ -498,10 +591,13 @@ export const publicRealisationSchema = z.object({
     .max(160, "Le titre de la réalisation ne peut pas dépasser 160 caractères."),
   clientName: z.string().nullable(),
   serviceId: z.string().nullable(),
+  serviceSlug: z.string().nullable(),
+  serviceTitle: z.string().nullable(),
   completedOn: z.iso.datetime({ offset: true }).nullable(),
   summary: z.string().nullable(),
   body: z.unknown().nullable(),
   cover: publicMediaSchema.nullable(),
+  gallery: z.array(publicMediaSchema),
   videoUrl: z.string().nullable(),
   featured: z.boolean(),
   sortOrder: z.number().int().min(0).max(10_000),

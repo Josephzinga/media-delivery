@@ -253,7 +253,7 @@ export function Hero({
 
           <p
             data-hero="description"
-            className="mt-4 max-w-xl font-montserrat! text-shadow-sm text-shadow-green-900 text-base leading-relaxed text-white/85 md:text-lg lg:text-xl"
+            className="mt-4 max-w-xl font-montserrat! text-shadow-[8px] text-shadow-green-900 text-base leading-relaxed text-white/85 md:text-lg lg:text-xl"
             style={REVEAL_STYLE}
           >
             {s.shortPresentation ||

@@ -6,7 +6,6 @@
 type User {
   id: ID!
   email: String
-  phone: String
   name: String!
   avatarUrl: String
   isActive: Boolean!

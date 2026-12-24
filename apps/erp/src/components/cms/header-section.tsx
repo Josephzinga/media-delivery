@@ -15,7 +15,7 @@ export default function HeaderSection({
   title,
   description,
   buttonText,
-  showButton = true
+  showButton = true,
 }: HeaderSectionProps) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -26,14 +26,16 @@ export default function HeaderSection({
         <h1 className="mt-1  text-3xl font-bold tracking-tight">{title}</h1>
         <p className="mt-2">{description}</p>
       </div>
-      {showButton && <Button
-        type="button"
-        onClick={onButtonClick}
-        className="flex items-center gap-2"
-      >
-        <Plus />
-        {buttonText || "Nouveaux"}
-      </Button>}
+      {showButton && (
+        <Button
+          type="button"
+          onClick={onButtonClick}
+          className="flex items-center gap-2 cursor-pointer rounded-xl"
+        >
+          <Plus />
+          {buttonText || "Nouveaux"}
+        </Button>
+      )}
     </div>
   );
 }

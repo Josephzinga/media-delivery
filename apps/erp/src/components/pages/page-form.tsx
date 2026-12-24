@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isAxiosError } from "axios";
-import { CircleAlertIcon, Plus, Save, Trash2Icon } from "lucide-react";
+import { CircleAlertIcon, Save } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -84,13 +84,8 @@ export function PageForm({ page, onCancel, onSaved }: PageFormProps) {
         title: values.body?.title ?? values.title,
         description: clean(values.body?.description),
         note: clean(values.body?.note),
-        items: (values.body?.items ?? []).map((item) => ({
-          tag: clean(item.tag),
-          title: item.title,
-          description: clean(item.description),
-          label: clean(item.label),
-          href: clean(item.href),
-        })),
+        // Les éléments sont gérés depuis la page dédiée /cms/pages/[slug].
+        items: values.body?.items ?? [],
       },
     };
 
@@ -120,6 +115,7 @@ export function PageForm({ page, onCancel, onSaved }: PageFormProps) {
         <CardTitle>{page ? "Modifier la page" : "Nouvelle page"}</CardTitle>
         <CardDescription>
           Le contenu est affiché sur le site public une fois la page publiée.
+          Les éléments se gèrent depuis la page dédiée.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -217,85 +213,6 @@ export function PageForm({ page, onCancel, onSaved }: PageFormProps) {
               {...register("body.note")}
             />
           </Field>
-
-          <Controller
-            name="body.items"
-            control={control}
-            render={({ field }) => {
-              const items = field.value ?? [];
-              return (
-                <Field>
-                  <FieldLabel>Éléments de la section</FieldLabel>
-                  <div className="flex flex-col gap-4">
-                    {items.map((item, index) => (
-                      <div key={index} className="flex flex-col gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0">
-                        <div className="flex items-end gap-2">
-                          <Input
-                            aria-label={`Titre de l'élément ${index + 1}`}
-                            placeholder="Titre"
-                            value={item.title ?? ""}
-                            onChange={(event) => {
-                              const next = [...items];
-                              next[index] = { ...item, title: event.target.value };
-                              field.onChange(next);
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Retirer l'élément ${index + 1}`}
-                            onClick={() =>
-                              field.onChange(items.filter((_, i) => i !== index))
-                            }
-                          >
-                            <Trash2Icon />
-                          </Button>
-                        </div>
-                        <Input
-                          aria-label={`Tag de l'élément ${index + 1}`}
-                          placeholder="Tag (ex. Podcast)"
-                          value={item.tag ?? ""}
-                          onChange={(event) => {
-                            const next = [...items];
-                            next[index] = { ...item, tag: event.target.value };
-                            field.onChange(next);
-                          }}
-                        />
-                        <Textarea
-                          aria-label={`Description de l'élément ${index + 1}`}
-                          rows={2}
-                          placeholder="Description"
-                          value={item.description ?? ""}
-                          onChange={(event) => {
-                            const next = [...items];
-                            next[index] = {
-                              ...item,
-                              description: event.target.value,
-                            };
-                            field.onChange(next);
-                          }}
-                        />
-                      </div>
-                    ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => field.onChange([...items, { title: "" }])}
-                      disabled={items.length >= 12}
-                    >
-                      <Plus />
-                      Ajouter un élément
-                    </Button>
-                  </div>
-                  <FieldDescription>
-                    Maximum 12 éléments. Le titre est obligatoire pour chaque élément.
-                  </FieldDescription>
-                </Field>
-              );
-            }}
-          />
 
           <div className="flex justify-end gap-3 border-t border-border pt-5">
             <Button type="button" variant="outline" onClick={onCancel}>

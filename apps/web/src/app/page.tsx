@@ -21,6 +21,8 @@ import { TiltCard } from "@/components/tilt-card";
 import { SupportsSection } from "@/components/home/supports-section";
 import { EmissionsSection } from "@/components/home/emissions-section";
 import { MagazineSection } from "@/components/home/magazine-section";
+import { ServicesSection } from "@/components/home/services-section";
+import { RealisationSection } from "@/components/home/realisations-section";
 
 export default async function HomePage() {
   const [settings, services, realisations, tenders, articles, pages] =
@@ -53,28 +55,7 @@ export default async function HomePage() {
       />
 
       {/* SERVICES */}
-      <section className=" px-4 py-14 bg-green-100 w-full">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow={s.home?.services?.eyebrow ?? "Ce que nous faisons"}
-            title={s.home?.services?.title ?? "Nos domaines d'expertise"}
-            description={s.home?.services?.description}
-            href="/services"
-          />
-          {services && services.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
-              {services.map((service, i) => (
-                <ServiceCard key={service.id} service={service} index={i} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="Domaines en cours de publication"
-              hint="Les huit domaines d'expertise de SCOM seront affichés ici dès leur publication depuis l'ERP."
-            />
-          )}
-        </div>
-      </section>
+      <ServicesSection settings={s} services={services} />
 
       {/* SUPPORTS — design graphique et impression */}
       <SupportsSection page={findPage("supports")} />
@@ -85,32 +66,14 @@ export default async function HomePage() {
       {/* MAGAZINE — publications */}
       <MagazineSection page={findPage("magazine")} />
 
-      {/* RÉALISATIONS */}
-      <section className="bg-green-light/50 py-10 sm:py-14">
-        <div className="mx-auto max-w-6xl px-4">
-          <SectionHeading
-            eyebrow={s.home?.realisations?.eyebrow ?? "Portfolio"}
-            title={s.home?.realisations?.title ?? "Nos dernières réalisations"}
-            description={s.home?.realisations?.description}
-            href="/realisations"
-          />
-          {realisations && realisations.length > 0 ? (
-            <ScrollReveal className="grid gap-4 md:grid-cols-3">
-              {realisations.map((r) => (
-                <RealisationCard key={r.id} realisation={r} />
-              ))}
-            </ScrollReveal>
-          ) : (
-            <EmptyState
-              title="Portfolio bientôt disponible"
-              hint="Nos projets livrés seront publiés ici (photos, vidéos, descriptions)."
-            />
-          )}
-        </div>
-      </section>
-
       {/* APPELS D'OFFRES */}
-      <section className="mx-auto bg-green-200 px-8 py-10 sm:py-14">
+      <section
+        className="mx-auto bg-green-200 px-8 py-10 sm:py-14"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 15% 0%, rgba(138,203,53,0.18), transparent 45%)",
+        }}
+      >
         <SectionHeading
           eyebrow={s.home?.tenders?.eyebrow ?? "Opportunités"}
           title={s.home?.tenders?.title ?? "Appels d'offres ouverts"}
@@ -130,8 +93,11 @@ export default async function HomePage() {
         )}
       </section>
 
+      {/* RÉALISATIONS */}
+      <RealisationSection settings={s} realisations={realisations} />
+
       {/* ACTUALITÉS */}
-      <section className="bg-green-light/50 py-10 sm:py-14">
+      {/* <section className="bg-green-light/50 py-10 sm:py-14">
         <div className="mx-auto max-w-6xl px-4">
           <SectionHeading
             eyebrow={s.home?.articles?.eyebrow ?? "Blog"}
@@ -149,7 +115,7 @@ export default async function HomePage() {
             <EmptyState title="Aucune actualité publiée pour le moment" />
           )}
         </div>
-      </section>
+      </section> */}
 
       {/* CTA */}
       <CtaSection

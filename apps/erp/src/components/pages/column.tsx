@@ -2,7 +2,8 @@
 
 import type { CmsPage } from "@scom/shared";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Edit3, Trash2Icon } from "lucide-react";
+import { Edit3, List, Trash2Icon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ServiceStatusBadge } from "@/components/services/service-status";
 import type { PageFeatures } from "./data-table";
@@ -50,6 +51,16 @@ export function createPageColumns({
       header: () => <span className="sr-only">Actions</span>,
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label={`Gérer les éléments de ${row.original.title}`}
+          >
+            <Link href={`/cms/pages/${row.original.slug}`}>
+              <List />
+            </Link>
+          </Button>
           <Button
             type="button"
             variant="ghost"
