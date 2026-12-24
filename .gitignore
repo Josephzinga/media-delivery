@@ -1,5 +1,6 @@
 .env
 .env.example
+**/node_modules/
 !apps/api/.env.example
 !apps/erp/.env.example
 media-delivery
